@@ -13,7 +13,9 @@ public class GameplayLoop : MonoBehaviour
     [Header("Frottement")]
     [SerializeField] private float rubRadius = 0.35f;
     [SerializeField] private float rubDamagePerPixel = 0.03f;
+    [SerializeField] private float rubDamagePerSecondWhileHolding = 1.25f;
     [SerializeField] private float minRubPixelDistance = 1f;
+    [SerializeField] private bool useLayerMask = false;
     [SerializeField] private LayerMask leafLayerMask = ~0;
 
     private readonly Dictionary<GameObject, float> spawnedLeaves = new();
@@ -23,12 +25,16 @@ public class GameplayLoop : MonoBehaviour
     private static readonly Vector2[] EdgeViewportPoints =
     {
         new Vector2(0f, 0f),   // Bas gauche
+        new Vector2(0.25f, 0f),// Bas entre gauche et centre
         new Vector2(0.5f, 0f), // Bas centre
+        new Vector2(0.75f, 0f),// Bas entre centre et droite
         new Vector2(1f, 0f),   // Bas droite
         new Vector2(0f, 0.5f), // Milieu gauche
         new Vector2(1f, 0.5f), // Milieu droite
         new Vector2(0f, 1f),   // Haut gauche
+        new Vector2(0.25f, 1f),// Haut entre gauche et centre
         new Vector2(0.5f, 1f), // Haut centre
+        new Vector2(0.75f, 1f),// Haut entre centre et droite
         new Vector2(1f, 1f)    // Haut droite
     };
 
@@ -58,6 +64,8 @@ public class GameplayLoop : MonoBehaviour
     private void SpawnLeavesOnScreenEdges()
     {
         float worldDepth = Mathf.Abs(mainCam.transform.position.z);
+        Vector3 screenCenterWorld = mainCam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, worldDepth));
+        screenCenterWorld.z = 0f;
 
         for (int i = 0; i < EdgeViewportPoints.Length; i++)
         {
@@ -70,7 +78,13 @@ public class GameplayLoop : MonoBehaviour
                 Vector3 randomOffset = (Vector3)Random.insideUnitCircle * spawnJitter;
                 randomOffset.z = 0f;
 
-                GameObject leaf = Instantiate(leafPrefab, baseWorld + randomOffset, Quaternion.identity);
+                Vector3 spawnPosition = baseWorld + randomOffset;
+                Vector2 toCenter = (screenCenterWorld - spawnPosition);
+                Quaternion rotation = toCenter.sqrMagnitude > 0.0001f
+                    ? Quaternion.FromToRotation(Vector3.up, toCenter.normalized)
+                    : Quaternion.identity;
+
+                GameObject leaf = Instantiate(leafPrefab, spawnPosition, rotation);
                 spawnedLeaves[leaf] = leafHitPoints;
             }
         }
@@ -106,12 +120,18 @@ public class GameplayLoop : MonoBehaviour
             if (touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary)
             {
                 float pixelDistance = Vector2.Distance(lastPos, touch.position);
+                float holdDamage = rubDamagePerSecondWhileHolding * Time.deltaTime;
+                float totalDamage = holdDamage;
 
                 if (pixelDistance >= minRubPixelDistance)
                 {
                     Vector2 worldPoint = ScreenToWorld2D(touch.position);
-                    float damage = pixelDistance * rubDamagePerPixel;
-                    RubLeavesAlongPath(ScreenToWorld2D(lastPos), worldPoint, damage);
+                    totalDamage += pixelDistance * rubDamagePerPixel;
+                    RubLeavesAlongPath(ScreenToWorld2D(lastPos), worldPoint, totalDamage);
+                }
+                else if (holdDamage > 0f)
+                {
+                    RubLeavesAt(ScreenToWorld2D(touch.position), holdDamage);
                 }
 
                 lastTouchPositions[fingerId] = touch.position;
@@ -129,19 +149,25 @@ public class GameplayLoop : MonoBehaviour
         if (Input.GetMouseButtonDown(0))
         {
             lastTouchPositions[-1] = Input.mousePosition;
-            return;
+            RubLeavesAt(ScreenToWorld2D(Input.mousePosition), rubDamagePerSecondWhileHolding * Time.deltaTime);
         }
 
         if (Input.GetMouseButton(0) && lastTouchPositions.TryGetValue(-1, out Vector2 lastMousePos))
         {
             Vector2 mousePos = Input.mousePosition;
             float pixelDistance = Vector2.Distance(lastMousePos, mousePos);
+            float holdDamage = rubDamagePerSecondWhileHolding * Time.deltaTime;
+            float totalDamage = holdDamage;
 
             if (pixelDistance >= minRubPixelDistance)
             {
                 Vector2 worldPoint = ScreenToWorld2D(mousePos);
-                float damage = pixelDistance * rubDamagePerPixel;
-                RubLeavesAlongPath(ScreenToWorld2D(lastMousePos), worldPoint, damage);
+                totalDamage += pixelDistance * rubDamagePerPixel;
+                RubLeavesAlongPath(ScreenToWorld2D(lastMousePos), worldPoint, totalDamage);
+            }
+            else if (holdDamage > 0f)
+            {
+                RubLeavesAt(ScreenToWorld2D(mousePos), holdDamage);
             }
 
             lastTouchPositions[-1] = mousePos;
@@ -155,7 +181,14 @@ public class GameplayLoop : MonoBehaviour
 
     private void RubLeavesAt(Vector2 worldPosition, float damage)
     {
-        Collider2D[] hits = Physics2D.OverlapCircleAll(worldPosition, rubRadius, leafLayerMask);
+        if (damage <= 0f)
+        {
+            return;
+        }
+
+        Collider2D[] hits = useLayerMask
+            ? Physics2D.OverlapCircleAll(worldPosition, rubRadius, leafLayerMask)
+            : Physics2D.OverlapCircleAll(worldPosition, rubRadius);
 
         for (int i = 0; i < hits.Length; i++)
         {

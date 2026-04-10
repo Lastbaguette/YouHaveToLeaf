@@ -170,7 +170,9 @@ MonoBehaviour:
   leafHitPoints: 1.5
   rubRadius: 0.35
   rubDamagePerPixel: 0
+  rubDamagePerSecondWhileHolding: 1.25
   minRubPixelDistance: 0
+  useLayerMask: 0
   leafLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
