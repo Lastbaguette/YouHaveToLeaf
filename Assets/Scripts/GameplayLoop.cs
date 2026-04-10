@@ -25,6 +25,12 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField, Range(0.4f, 1f)] private float nonScratchableBrightness = 0.75f;
     [SerializeField] private int activeLeafSortingOrderBoost = 200;
 
+    [Header("Timer")]
+    [SerializeField] private bool showCompletionTimer = true;
+    [SerializeField] private string completionTimerLabel = "Temps";
+    [SerializeField] private Vector2 completionTimerScreenPosition = new Vector2(20f, 20f);
+    [SerializeField] private int completionTimerFontSize = 26;
+
     private readonly Dictionary<GameObject, float> spawnedLeaves = new();
     private readonly Dictionary<GameObject, SpriteRenderer[]> leafRenderers = new();
     private readonly Dictionary<SpriteRenderer, Color> originalRendererColors = new();
@@ -33,6 +39,9 @@ public class GameplayLoop : MonoBehaviour
     private readonly Dictionary<int, Vector2> lastTouchPositions = new();
     private Camera mainCam;
     private int currentScratchIndex;
+    private float runStartTime;
+    private float completionTime;
+    private bool isRunCompleted;
 
     private static readonly Vector2[] EdgeViewportPoints =
     {
@@ -53,6 +62,9 @@ public class GameplayLoop : MonoBehaviour
     private void Start()
     {
         mainCam = Camera.main;
+        runStartTime = Time.time;
+        completionTime = 0f;
+        isRunCompleted = false;
 
         if (mainCam == null || leafPrefab == null)
         {
@@ -308,6 +320,12 @@ public class GameplayLoop : MonoBehaviour
                 Destroy(leaf);
                 AdvanceScratchOrder();
                 RefreshLeafVisualStates();
+
+                if (!isRunCompleted && spawnedLeaves.Count == 0)
+                {
+                    isRunCompleted = true;
+                    completionTime = Time.time - runStartTime;
+                }
             }
             else
             {
@@ -464,5 +482,40 @@ public class GameplayLoop : MonoBehaviour
                 renderer.sortingOrder = isActive ? baseOrder + boost : baseOrder;
             }
         }
+    }
+
+    private void OnGUI()
+    {
+        if (!showCompletionTimer || !isRunCompleted)
+        {
+            return;
+        }
+
+        int fontSize = Mathf.Max(10, completionTimerFontSize);
+        GUIStyle style = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = fontSize,
+            fontStyle = FontStyle.Bold,
+            normal = { textColor = Color.white }
+        };
+
+        string text = string.Format("{0} : {1:0.00}s", completionTimerLabel, completionTime);
+        Vector2 size = style.CalcSize(new GUIContent(text));
+        Rect shadowRect = new Rect(
+            completionTimerScreenPosition.x + 2f,
+            completionTimerScreenPosition.y + 2f,
+            size.x,
+            size.y);
+        Rect textRect = new Rect(
+            completionTimerScreenPosition.x,
+            completionTimerScreenPosition.y,
+            size.x,
+            size.y);
+
+        Color previousColor = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, 0.8f);
+        GUI.Label(shadowRect, text, style);
+        GUI.color = previousColor;
+        GUI.Label(textRect, text, style);
     }
 }
