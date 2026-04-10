@@ -1,5 +1,8 @@
 using UnityEngine;
 using System.Collections.Generic;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 public class GameplayLoop : MonoBehaviour
 {
@@ -102,10 +105,10 @@ public class GameplayLoop : MonoBehaviour
     {
         for (int i = 0; i < Input.touchCount; i++)
         {
-            Touch touch = Input.GetTouch(i);
+            UnityEngine.Touch touch = Input.GetTouch(i);
             int fingerId = touch.fingerId;
 
-            if (touch.phase == TouchPhase.Began)
+            if (touch.phase == UnityEngine.TouchPhase.Began)
             {
                 lastTouchPositions[fingerId] = touch.position;
                 continue;
@@ -117,7 +120,7 @@ public class GameplayLoop : MonoBehaviour
                 continue;
             }
 
-            if (touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary)
+            if (touch.phase == UnityEngine.TouchPhase.Moved || touch.phase == UnityEngine.TouchPhase.Stationary)
             {
                 float pixelDistance = Vector2.Distance(lastPos, touch.position);
                 float holdDamage = rubDamagePerSecondWhileHolding * Time.deltaTime;
@@ -137,7 +140,7 @@ public class GameplayLoop : MonoBehaviour
                 lastTouchPositions[fingerId] = touch.position;
             }
 
-            if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+            if (touch.phase == UnityEngine.TouchPhase.Ended || touch.phase == UnityEngine.TouchPhase.Canceled)
             {
                 lastTouchPositions.Remove(fingerId);
             }
@@ -146,15 +149,20 @@ public class GameplayLoop : MonoBehaviour
 
     private void HandleMouseInput()
     {
-        if (Input.GetMouseButtonDown(0))
+        bool mouseDown = IsPrimaryMouseDown();
+        bool mouseHeld = IsPrimaryMouseHeld();
+        bool mouseUp = IsPrimaryMouseUp();
+
+        if (mouseDown)
         {
-            lastTouchPositions[-1] = Input.mousePosition;
-            RubLeavesAt(ScreenToWorld2D(Input.mousePosition), rubDamagePerSecondWhileHolding * Time.deltaTime);
+            Vector2 mousePos = GetMouseScreenPosition();
+            lastTouchPositions[-1] = mousePos;
+            RubLeavesAt(ScreenToWorld2D(mousePos), rubDamagePerSecondWhileHolding * Time.deltaTime);
         }
 
-        if (Input.GetMouseButton(0) && lastTouchPositions.TryGetValue(-1, out Vector2 lastMousePos))
+        if (mouseHeld && lastTouchPositions.TryGetValue(-1, out Vector2 lastMousePos))
         {
-            Vector2 mousePos = Input.mousePosition;
+            Vector2 mousePos = GetMouseScreenPosition();
             float pixelDistance = Vector2.Distance(lastMousePos, mousePos);
             float holdDamage = rubDamagePerSecondWhileHolding * Time.deltaTime;
             float totalDamage = holdDamage;
@@ -173,10 +181,54 @@ public class GameplayLoop : MonoBehaviour
             lastTouchPositions[-1] = mousePos;
         }
 
-        if (Input.GetMouseButtonUp(0))
+        if (mouseUp)
         {
             lastTouchPositions.Remove(-1);
         }
+    }
+
+    private Vector2 GetMouseScreenPosition()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current != null)
+        {
+            return Mouse.current.position.ReadValue();
+        }
+#endif
+        return Input.mousePosition;
+    }
+
+    private bool IsPrimaryMouseDown()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current != null)
+        {
+            return Mouse.current.leftButton.wasPressedThisFrame;
+        }
+#endif
+        return Input.GetMouseButtonDown(0);
+    }
+
+    private bool IsPrimaryMouseHeld()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current != null)
+        {
+            return Mouse.current.leftButton.isPressed;
+        }
+#endif
+        return Input.GetMouseButton(0);
+    }
+
+    private bool IsPrimaryMouseUp()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current != null)
+        {
+            return Mouse.current.leftButton.wasReleasedThisFrame;
+        }
+#endif
+        return Input.GetMouseButtonUp(0);
     }
 
     private void RubLeavesAt(Vector2 worldPosition, float damage)
