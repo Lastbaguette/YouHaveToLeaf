@@ -21,9 +21,18 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private bool useLayerMask = false;
     [SerializeField] private LayerMask leafLayerMask = ~0;
 
+    [Header("Visuel")]
+    [SerializeField, Range(0.4f, 1f)] private float nonScratchableBrightness = 0.75f;
+    [SerializeField] private int activeLeafSortingOrderBoost = 200;
+
     private readonly Dictionary<GameObject, float> spawnedLeaves = new();
+    private readonly Dictionary<GameObject, SpriteRenderer[]> leafRenderers = new();
+    private readonly Dictionary<SpriteRenderer, Color> originalRendererColors = new();
+    private readonly Dictionary<SpriteRenderer, int> originalRendererSortingOrders = new();
+    private readonly List<GameObject> leafScratchOrder = new();
     private readonly Dictionary<int, Vector2> lastTouchPositions = new();
     private Camera mainCam;
+    private int currentScratchIndex;
 
     private static readonly Vector2[] EdgeViewportPoints =
     {
@@ -66,6 +75,13 @@ public class GameplayLoop : MonoBehaviour
 
     private void SpawnLeavesOnScreenEdges()
     {
+        spawnedLeaves.Clear();
+        leafRenderers.Clear();
+        originalRendererColors.Clear();
+        originalRendererSortingOrders.Clear();
+        leafScratchOrder.Clear();
+        currentScratchIndex = 0;
+
         float worldDepth = Mathf.Abs(mainCam.transform.position.z);
         Vector3 screenCenterWorld = mainCam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, worldDepth));
         screenCenterWorld.z = 0f;
@@ -89,8 +105,24 @@ public class GameplayLoop : MonoBehaviour
 
                 GameObject leaf = Instantiate(leafPrefab, spawnPosition, rotation);
                 spawnedLeaves[leaf] = leafHitPoints;
+                leafScratchOrder.Add(leaf);
+
+                SpriteRenderer[] renderers = leaf.GetComponentsInChildren<SpriteRenderer>(true);
+                leafRenderers[leaf] = renderers;
+                for (int k = 0; k < renderers.Length; k++)
+                {
+                    SpriteRenderer renderer = renderers[k];
+                    if (renderer != null)
+                    {
+                        originalRendererColors[renderer] = renderer.color;
+                        originalRendererSortingOrders[renderer] = renderer.sortingOrder;
+                    }
+                }
             }
         }
+
+        SortScratchOrderByHeight();
+        RefreshLeafVisualStates();
     }
 
     private Vector2 ClampViewportPoint(Vector2 point)
@@ -238,6 +270,12 @@ public class GameplayLoop : MonoBehaviour
             return;
         }
 
+        GameObject activeLeaf = GetCurrentScratchableLeaf();
+        if (activeLeaf == null)
+        {
+            return;
+        }
+
         Collider2D[] hits = useLayerMask
             ? Physics2D.OverlapCircleAll(worldPosition, rubRadius, leafLayerMask)
             : Physics2D.OverlapCircleAll(worldPosition, rubRadius);
@@ -247,6 +285,11 @@ public class GameplayLoop : MonoBehaviour
             GameObject leaf = ResolveSpawnedLeaf(hits[i]);
 
             if (leaf == null)
+            {
+                continue;
+            }
+
+            if (leaf != activeLeaf)
             {
                 continue;
             }
@@ -261,7 +304,10 @@ public class GameplayLoop : MonoBehaviour
             if (hp <= 0f)
             {
                 spawnedLeaves.Remove(leaf);
+                leafRenderers.Remove(leaf);
                 Destroy(leaf);
+                AdvanceScratchOrder();
+                RefreshLeafVisualStates();
             }
             else
             {
@@ -320,5 +366,103 @@ public class GameplayLoop : MonoBehaviour
         }
 
         return null;
+    }
+
+    private void SortScratchOrderByHeight()
+    {
+        leafScratchOrder.Sort((a, b) =>
+        {
+            if (a == null && b == null) return 0;
+            if (a == null) return 1;
+            if (b == null) return -1;
+
+            int byY = b.transform.position.y.CompareTo(a.transform.position.y);
+            if (byY != 0)
+            {
+                return byY;
+            }
+
+            return a.transform.position.x.CompareTo(b.transform.position.x);
+        });
+    }
+
+    private GameObject GetCurrentScratchableLeaf()
+    {
+        while (currentScratchIndex < leafScratchOrder.Count)
+        {
+            GameObject candidate = leafScratchOrder[currentScratchIndex];
+            if (candidate != null && spawnedLeaves.ContainsKey(candidate))
+            {
+                return candidate;
+            }
+
+            currentScratchIndex++;
+        }
+
+        return null;
+    }
+
+    private void AdvanceScratchOrder()
+    {
+        currentScratchIndex++;
+
+        while (currentScratchIndex < leafScratchOrder.Count)
+        {
+            GameObject candidate = leafScratchOrder[currentScratchIndex];
+            if (candidate != null && spawnedLeaves.ContainsKey(candidate))
+            {
+                break;
+            }
+
+            currentScratchIndex++;
+        }
+    }
+
+    private void RefreshLeafVisualStates()
+    {
+        GameObject activeLeaf = GetCurrentScratchableLeaf();
+
+        foreach (KeyValuePair<GameObject, float> kvp in spawnedLeaves)
+        {
+            GameObject leaf = kvp.Key;
+            bool isActive = leaf == activeLeaf;
+            SetLeafVisualState(leaf, isActive);
+        }
+    }
+
+    private void SetLeafVisualState(GameObject leaf, bool isActive)
+    {
+        if (leaf == null || !leafRenderers.TryGetValue(leaf, out SpriteRenderer[] renderers))
+        {
+            return;
+        }
+
+        float brightness = isActive ? 1f : nonScratchableBrightness;
+        float clampedBrightness = Mathf.Clamp01(brightness);
+        int boost = Mathf.Max(0, activeLeafSortingOrderBoost);
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer renderer = renderers[i];
+            if (renderer == null)
+            {
+                continue;
+            }
+
+            if (originalRendererColors.TryGetValue(renderer, out Color baseColor))
+            {
+                renderer.color = new Color(
+                    baseColor.r * clampedBrightness,
+                    baseColor.g * clampedBrightness,
+                    baseColor.b * clampedBrightness,
+                    baseColor.a
+                );
+            }
+
+            if (originalRendererSortingOrders.TryGetValue(renderer, out int baseOrder))
+            {
+                renderer.sortingOrder = isActive ? baseOrder + boost : baseOrder;
+            }
+        }
     }
 }
