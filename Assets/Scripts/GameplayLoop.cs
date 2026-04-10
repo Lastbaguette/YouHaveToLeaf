@@ -13,11 +13,11 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private float spawnJitter = 0.25f;
     [SerializeField] private float leafHitPoints = 1.5f;
 
-    [Header("Frottement")]
-    [SerializeField] private float rubRadius = 0.35f;
-    [SerializeField] private float rubDamagePerPixel = 0.03f;
-    [SerializeField] private float rubDamagePerSecondWhileHolding = 1.25f;
-    [SerializeField] private float minRubPixelDistance = 1f;
+    [Header("Glissement")]
+    [SerializeField] private float swipeDetectionRadius = 0.35f;
+    [SerializeField] private float swipeProgressPerPixel = 0.03f;
+    [SerializeField] private float minSwipePixelDistance = 1f;
+    [SerializeField, Range(0f, 1f)] private float minSwipeAlignment = 0.55f;
     [SerializeField] private bool useLayerMask = false;
     [SerializeField] private LayerMask leafLayerMask = ~0;
 
@@ -37,6 +37,7 @@ public class GameplayLoop : MonoBehaviour
     private readonly Dictionary<SpriteRenderer, int> originalRendererSortingOrders = new();
     private readonly List<GameObject> leafScratchOrder = new();
     private readonly Dictionary<int, Vector2> lastTouchPositions = new();
+    private readonly HashSet<int> blockedPointerIds = new();
     private Camera mainCam;
     private int currentScratchIndex;
     private float runStartTime;
@@ -158,28 +159,30 @@ public class GameplayLoop : MonoBehaviour
                 continue;
             }
 
+            if (blockedPointerIds.Contains(fingerId))
+            {
+                if (touch.phase == UnityEngine.TouchPhase.Ended || touch.phase == UnityEngine.TouchPhase.Canceled)
+                {
+                    blockedPointerIds.Remove(fingerId);
+                    lastTouchPositions.Remove(fingerId);
+                }
+                else
+                {
+                    lastTouchPositions[fingerId] = touch.position;
+                }
+
+                continue;
+            }
+
             if (!lastTouchPositions.TryGetValue(fingerId, out Vector2 lastPos))
             {
                 lastTouchPositions[fingerId] = touch.position;
                 continue;
             }
 
-            if (touch.phase == UnityEngine.TouchPhase.Moved || touch.phase == UnityEngine.TouchPhase.Stationary)
+            if (touch.phase == UnityEngine.TouchPhase.Moved)
             {
-                float pixelDistance = Vector2.Distance(lastPos, touch.position);
-                float holdDamage = rubDamagePerSecondWhileHolding * Time.deltaTime;
-                float totalDamage = holdDamage;
-
-                if (pixelDistance >= minRubPixelDistance)
-                {
-                    Vector2 worldPoint = ScreenToWorld2D(touch.position);
-                    totalDamage += pixelDistance * rubDamagePerPixel;
-                    RubLeavesAlongPath(ScreenToWorld2D(lastPos), worldPoint, totalDamage);
-                }
-                else if (holdDamage > 0f)
-                {
-                    RubLeavesAt(ScreenToWorld2D(touch.position), holdDamage);
-                }
+                TrySlideOnActiveLeaf(lastPos, touch.position, fingerId);
 
                 lastTouchPositions[fingerId] = touch.position;
             }
@@ -201,25 +204,14 @@ public class GameplayLoop : MonoBehaviour
         {
             Vector2 mousePos = GetMouseScreenPosition();
             lastTouchPositions[-1] = mousePos;
-            RubLeavesAt(ScreenToWorld2D(mousePos), rubDamagePerSecondWhileHolding * Time.deltaTime);
         }
 
         if (mouseHeld && lastTouchPositions.TryGetValue(-1, out Vector2 lastMousePos))
         {
             Vector2 mousePos = GetMouseScreenPosition();
-            float pixelDistance = Vector2.Distance(lastMousePos, mousePos);
-            float holdDamage = rubDamagePerSecondWhileHolding * Time.deltaTime;
-            float totalDamage = holdDamage;
-
-            if (pixelDistance >= minRubPixelDistance)
+            if (!blockedPointerIds.Contains(-1))
             {
-                Vector2 worldPoint = ScreenToWorld2D(mousePos);
-                totalDamage += pixelDistance * rubDamagePerPixel;
-                RubLeavesAlongPath(ScreenToWorld2D(lastMousePos), worldPoint, totalDamage);
-            }
-            else if (holdDamage > 0f)
-            {
-                RubLeavesAt(ScreenToWorld2D(mousePos), holdDamage);
+                TrySlideOnActiveLeaf(lastMousePos, mousePos, -1);
             }
 
             lastTouchPositions[-1] = mousePos;
@@ -227,6 +219,7 @@ public class GameplayLoop : MonoBehaviour
 
         if (mouseUp)
         {
+            blockedPointerIds.Remove(-1);
             lastTouchPositions.Remove(-1);
         }
     }
@@ -275,9 +268,10 @@ public class GameplayLoop : MonoBehaviour
         return Input.GetMouseButtonUp(0);
     }
 
-    private void RubLeavesAt(Vector2 worldPosition, float damage)
+    private void TrySlideOnActiveLeaf(Vector2 fromScreen, Vector2 toScreen, int pointerId)
     {
-        if (damage <= 0f)
+        float pixelDistance = Vector2.Distance(fromScreen, toScreen);
+        if (pixelDistance < minSwipePixelDistance)
         {
             return;
         }
@@ -288,69 +282,87 @@ public class GameplayLoop : MonoBehaviour
             return;
         }
 
-        Collider2D[] hits = useLayerMask
-            ? Physics2D.OverlapCircleAll(worldPosition, rubRadius, leafLayerMask)
-            : Physics2D.OverlapCircleAll(worldPosition, rubRadius);
-
-        for (int i = 0; i < hits.Length; i++)
+        Vector2 fromWorld = ScreenToWorld2D(fromScreen);
+        Vector2 toWorld = ScreenToWorld2D(toScreen);
+        Vector2 worldDelta = toWorld - fromWorld;
+        if (worldDelta.sqrMagnitude <= 0.000001f)
         {
-            GameObject leaf = ResolveSpawnedLeaf(hits[i]);
-
-            if (leaf == null)
-            {
-                continue;
-            }
-
-            if (leaf != activeLeaf)
-            {
-                continue;
-            }
-
-            if (!spawnedLeaves.TryGetValue(leaf, out float hp))
-            {
-                continue;
-            }
-
-            hp -= damage;
-
-            if (hp <= 0f)
-            {
-                spawnedLeaves.Remove(leaf);
-                leafRenderers.Remove(leaf);
-                Destroy(leaf);
-                AdvanceScratchOrder();
-                RefreshLeafVisualStates();
-
-                if (!isRunCompleted && spawnedLeaves.Count == 0)
-                {
-                    isRunCompleted = true;
-                    completionTime = Time.time - runStartTime;
-                }
-            }
-            else
-            {
-                spawnedLeaves[leaf] = hp;
-            }
-        }
-    }
-
-    private void RubLeavesAlongPath(Vector2 from, Vector2 to, float totalDamage)
-    {
-        float distance = Vector2.Distance(from, to);
-        if (distance <= 0.0001f)
-        {
-            RubLeavesAt(to, totalDamage);
             return;
         }
 
-        int steps = Mathf.Max(1, Mathf.CeilToInt(distance / (rubRadius * 0.5f)));
-        float damagePerStep = totalDamage / steps;
-
-        for (int i = 0; i <= steps; i++)
+        bool touchesActiveLeaf = IsPointOnLeaf(activeLeaf, fromWorld) || IsPointOnLeaf(activeLeaf, toWorld);
+        if (!touchesActiveLeaf)
         {
-            float t = i / (float)steps;
-            Vector2 p = Vector2.Lerp(from, to, t);
-            RubLeavesAt(p, damagePerStep);
+            return;
+        }
+
+        Vector2 expectedDirection = -((Vector2)activeLeaf.transform.up).normalized;
+        float alignment = Vector2.Dot(worldDelta.normalized, expectedDirection);
+        if (alignment < Mathf.Clamp01(minSwipeAlignment))
+        {
+            return;
+        }
+
+        float progress = pixelDistance * swipeProgressPerPixel * alignment;
+        ApplyDamageToLeaf(activeLeaf, progress, pointerId);
+    }
+
+    private bool IsPointOnLeaf(GameObject leaf, Vector2 worldPosition)
+    {
+        Collider2D[] hits = useLayerMask
+            ? Physics2D.OverlapCircleAll(worldPosition, swipeDetectionRadius, leafLayerMask)
+            : Physics2D.OverlapCircleAll(worldPosition, swipeDetectionRadius);
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            GameObject hitLeaf = ResolveSpawnedLeaf(hits[i]);
+
+            if (hitLeaf == null)
+            {
+                continue;
+            }
+
+            if (hitLeaf == leaf)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void ApplyDamageToLeaf(GameObject leaf, float damage, int pointerId)
+    {
+        if (leaf == null || damage <= 0f)
+        {
+            return;
+        }
+
+        if (!spawnedLeaves.TryGetValue(leaf, out float hp))
+        {
+            return;
+        }
+
+        hp -= damage;
+
+        if (hp <= 0f)
+        {
+            spawnedLeaves.Remove(leaf);
+            leafRenderers.Remove(leaf);
+            Destroy(leaf);
+            blockedPointerIds.Add(pointerId);
+            AdvanceScratchOrder();
+            RefreshLeafVisualStates();
+
+            if (!isRunCompleted && spawnedLeaves.Count == 0)
+            {
+                isRunCompleted = true;
+                completionTime = Time.time - runStartTime;
+            }
+        }
+        else
+        {
+            spawnedLeaves[leaf] = hp;
         }
     }
 
@@ -424,6 +436,9 @@ public class GameplayLoop : MonoBehaviour
     {
         currentScratchIndex++;
 
+        // Force a new press/swipe for the next leaf so stacked leaves are not removed in one continuous drag.
+        lastTouchPositions.Clear();
+
         while (currentScratchIndex < leafScratchOrder.Count)
         {
             GameObject candidate = leafScratchOrder[currentScratchIndex];
@@ -453,6 +468,15 @@ public class GameplayLoop : MonoBehaviour
         if (leaf == null || !leafRenderers.TryGetValue(leaf, out SpriteRenderer[] renderers))
         {
             return;
+        }
+
+        Collider2D[] colliders = leaf.GetComponentsInChildren<Collider2D>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] != null)
+            {
+                colliders[i].enabled = isActive;
+            }
         }
 
         float brightness = isActive ? 1f : nonScratchableBrightness;
