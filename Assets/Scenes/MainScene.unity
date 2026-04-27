@@ -169,16 +169,28 @@ MonoBehaviour:
   viewportPadding: 0.06
   spawnJitter: 0.25
   leafHitPoints: 1.5
-  rubRadius: 0.35
-  rubDamagePerPixel: 0
-  rubDamagePerSecondWhileHolding: 1.25
-  minRubPixelDistance: 0
+  leafSizeMultiplier: 0.5
+  verticalLeafSpawnOffset: -0.5
+  horizontalLeafSpawnOffset: 3
+  wrongSwipeVibrationAmplitude: 0.1
+  wrongSwipeVibrationFrequency: 22
+  correctSwipeFollowDistanceCm: 2.5
+  successGlideDuration: 0.28
+  successGlideDistanceMultiplier: 2.4
+  swipeDetectionRadius: 0.35
+  swipeProgressPerPixel: 0.03
+  minSwipePixelDistance: 1
+  minSwipeAlignment: 0.55
   useLayerMask: 0
   leafLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  nonScratchableBrightness: 0.75
+  nonScratchableBrightness: 0.499
   activeLeafSortingOrderBoost: 200
+  showCompletionTimer: 1
+  completionTimerLabel: Temps
+  completionTimerScreenPosition: {x: 20, y: 20}
+  completionTimerFontSize: 26
 --- !u!82 &279449363
 AudioSource:
   m_ObjectHideFlags: 0

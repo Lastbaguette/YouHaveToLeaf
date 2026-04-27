@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Collections;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -12,6 +13,16 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private float viewportPadding = 0.06f;
     [SerializeField] private float spawnJitter = 0.25f;
     [SerializeField] private float leafHitPoints = 1.5f;
+    [SerializeField, Range(0.5f, 1f)] private float leafSizeMultiplier = 0.7f;
+    [SerializeField] private float verticalLeafSpawnOffset = -0.30f;
+    [SerializeField] private float horizontalLeafSpawnOffset = 0.02f;
+
+    [Header("Feedback")]
+    [SerializeField] private float wrongSwipeVibrationAmplitude = 0.08f;
+    [SerializeField] private float wrongSwipeVibrationFrequency = 22f;
+    [SerializeField] private float correctSwipeFollowDistanceCm = 2.5f;
+    [SerializeField] private float successGlideDuration = 0.28f;
+    [SerializeField] private float successGlideDistanceMultiplier = 2.4f;
 
     [Header("Glissement")]
     [SerializeField] private float swipeDetectionRadius = 0.35f;
@@ -24,6 +35,7 @@ public class GameplayLoop : MonoBehaviour
     [Header("Visuel")]
     [SerializeField, Range(0.4f, 1f)] private float nonScratchableBrightness = 0.75f;
     [SerializeField] private int activeLeafSortingOrderBoost = 200;
+    [SerializeField] private int inactiveLeafSortingOrderStep = 5;
 
     [Header("Timer")]
     [SerializeField] private bool showCompletionTimer = true;
@@ -33,13 +45,18 @@ public class GameplayLoop : MonoBehaviour
 
     private readonly Dictionary<GameObject, float> spawnedLeaves = new();
     private readonly Dictionary<GameObject, SpriteRenderer[]> leafRenderers = new();
+    private readonly Dictionary<GameObject, Vector3> leafBasePositions = new();
+    private readonly Dictionary<GameObject, Vector3> leafFeedbackOffsets = new();
+    private readonly Dictionary<GameObject, float> leafCorrectSwipeDistances = new();
     private readonly Dictionary<SpriteRenderer, Color> originalRendererColors = new();
     private readonly Dictionary<SpriteRenderer, int> originalRendererSortingOrders = new();
     private readonly List<GameObject> leafScratchOrder = new();
     private readonly Dictionary<int, Vector2> lastTouchPositions = new();
     private readonly HashSet<int> blockedPointerIds = new();
+    private readonly HashSet<GameObject> leavesInSuccessAnimation = new();
     private Camera mainCam;
     private int currentScratchIndex;
+    private GameObject currentActiveLeaf;
     private float runStartTime;
     private float completionTime;
     private bool isRunCompleted;
@@ -90,10 +107,14 @@ public class GameplayLoop : MonoBehaviour
     {
         spawnedLeaves.Clear();
         leafRenderers.Clear();
+        leafBasePositions.Clear();
+        leafFeedbackOffsets.Clear();
+        leafCorrectSwipeDistances.Clear();
         originalRendererColors.Clear();
         originalRendererSortingOrders.Clear();
         leafScratchOrder.Clear();
         currentScratchIndex = 0;
+        currentActiveLeaf = null;
 
         float worldDepth = Mathf.Abs(mainCam.transform.position.z);
         Vector3 screenCenterWorld = mainCam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, worldDepth));
@@ -117,6 +138,10 @@ public class GameplayLoop : MonoBehaviour
                     : Quaternion.identity;
 
                 GameObject leaf = Instantiate(leafPrefab, spawnPosition, rotation);
+                leafBasePositions[leaf] = spawnPosition;
+                leafFeedbackOffsets[leaf] = Vector3.zero;
+                leafCorrectSwipeDistances[leaf] = 0f;
+                ApplyLeafSpawnTuning(leaf);
                 spawnedLeaves[leaf] = leafHitPoints;
                 leafScratchOrder.Add(leaf);
 
@@ -135,7 +160,105 @@ public class GameplayLoop : MonoBehaviour
         }
 
         SortScratchOrderByHeight();
+        UpdateCurrentActiveLeaf();
         RefreshLeafVisualStates();
+    }
+
+    private void ApplyLeafSpawnTuning(GameObject leaf)
+    {
+        if (leaf == null)
+        {
+            return;
+        }
+
+        float size = Mathf.Clamp(leafSizeMultiplier, 0.01f, 10f);
+        leaf.transform.localScale *= size;
+
+        ApplyLeafOrientationOffset(leaf);
+    }
+
+    private void ApplyLeafOrientationOffset(GameObject leaf)
+    {
+        if (leaf == null || !leafBasePositions.TryGetValue(leaf, out Vector3 basePosition) || mainCam == null)
+        {
+            return;
+        }
+
+        float worldDepth = Mathf.Abs(mainCam.transform.position.z);
+        Vector3 screenCenterWorld = mainCam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, worldDepth));
+        screenCenterWorld.z = 0f;
+
+        Vector2 toCenter = (Vector2)(screenCenterWorld - basePosition);
+        if (toCenter.sqrMagnitude <= 0.0001f)
+        {
+            leaf.transform.position = basePosition + GetLeafFeedbackOffset(leaf);
+            return;
+        }
+
+        float offset = GetDirectionWeightedOffset(toCenter.normalized);
+        leaf.transform.position = basePosition + (Vector3)toCenter.normalized * offset + GetLeafFeedbackOffset(leaf);
+    }
+
+    private Vector3 GetLeafFeedbackOffset(GameObject leaf)
+    {
+        if (leaf == null || !leafFeedbackOffsets.TryGetValue(leaf, out Vector3 feedbackOffset))
+        {
+            return Vector3.zero;
+        }
+
+        return feedbackOffset;
+    }
+
+    private void SetLeafFeedbackOffset(GameObject leaf, Vector3 feedbackOffset)
+    {
+        if (leaf == null)
+        {
+            return;
+        }
+
+        leafFeedbackOffsets[leaf] = feedbackOffset;
+        ApplyLeafOrientationOffset(leaf);
+    }
+
+    private void ResetLeafFeedbackOffset(GameObject leaf)
+    {
+        if (leaf == null)
+        {
+            return;
+        }
+
+        leafFeedbackOffsets[leaf] = Vector3.zero;
+        ApplyLeafOrientationOffset(leaf);
+    }
+
+    private void ResetAllLeafFeedbackOffsets()
+    {
+        foreach (KeyValuePair<GameObject, float> kvp in spawnedLeaves)
+        {
+            GameObject leaf = kvp.Key;
+            if (leaf != null)
+            {
+                leafFeedbackOffsets[leaf] = Vector3.zero;
+                ApplyLeafOrientationOffset(leaf);
+            }
+        }
+    }
+
+    private float GetDirectionWeightedOffset(Vector2 toCenterDirection)
+    {
+        float xInfluence = Mathf.Abs(toCenterDirection.x);
+        float yInfluence = Mathf.Abs(toCenterDirection.y);
+        float influenceSum = xInfluence + yInfluence;
+
+        if (influenceSum <= 0.0001f)
+        {
+            return verticalLeafSpawnOffset;
+        }
+
+        float verticalWeight = yInfluence / influenceSum;
+        float horizontalWeight = xInfluence / influenceSum;
+
+        return (verticalLeafSpawnOffset * verticalWeight) + (horizontalLeafSpawnOffset * horizontalWeight);
     }
 
     private Vector2 ClampViewportPoint(Vector2 point)
@@ -165,6 +288,7 @@ public class GameplayLoop : MonoBehaviour
                 {
                     blockedPointerIds.Remove(fingerId);
                     lastTouchPositions.Remove(fingerId);
+                    ResetLeafFeedbackOffset(currentActiveLeaf);
                 }
                 else
                 {
@@ -190,6 +314,7 @@ public class GameplayLoop : MonoBehaviour
             if (touch.phase == UnityEngine.TouchPhase.Ended || touch.phase == UnityEngine.TouchPhase.Canceled)
             {
                 lastTouchPositions.Remove(fingerId);
+                ResetLeafFeedbackOffset(currentActiveLeaf);
             }
         }
     }
@@ -221,6 +346,7 @@ public class GameplayLoop : MonoBehaviour
         {
             blockedPointerIds.Remove(-1);
             lastTouchPositions.Remove(-1);
+            ResetLeafFeedbackOffset(currentActiveLeaf);
         }
     }
 
@@ -276,8 +402,13 @@ public class GameplayLoop : MonoBehaviour
             return;
         }
 
-        GameObject activeLeaf = GetCurrentScratchableLeaf();
+        GameObject activeLeaf = currentActiveLeaf;
         if (activeLeaf == null)
+        {
+            return;
+        }
+
+        if (leavesInSuccessAnimation.Contains(activeLeaf))
         {
             return;
         }
@@ -300,11 +431,135 @@ public class GameplayLoop : MonoBehaviour
         float alignment = Vector2.Dot(worldDelta.normalized, expectedDirection);
         if (alignment < Mathf.Clamp01(minSwipeAlignment))
         {
+            ApplyWrongDirectionFeedback(activeLeaf, worldDelta.normalized);
+            leafCorrectSwipeDistances[activeLeaf] = 0f;
             return;
         }
 
         float progress = pixelDistance * swipeProgressPerPixel * alignment;
-        ApplyDamageToLeaf(activeLeaf, progress, pointerId);
+        ApplyCorrectDirectionFeedback(activeLeaf, expectedDirection, progress);
+
+        if (ShouldTriggerSuccessAnimation(activeLeaf))
+        {
+            StartCoroutine(AnimateSuccessfulSwipe(activeLeaf, expectedDirection, pointerId));
+        }
+    }
+
+    private void ApplyWrongDirectionFeedback(GameObject leaf, Vector2 swipeDirection)
+    {
+        float amplitude = Mathf.Max(0f, wrongSwipeVibrationAmplitude);
+        float frequency = Mathf.Max(0f, wrongSwipeVibrationFrequency);
+        float vibration = Mathf.Sin(Time.time * frequency) * amplitude;
+        Vector3 feedbackOffset = (Vector3)swipeDirection * vibration;
+        feedbackOffset.z = 0f;
+        SetLeafFeedbackOffset(leaf, feedbackOffset);
+    }
+
+    private void ApplyCorrectDirectionFeedback(GameObject leaf, Vector2 expectedDirection, float progressDistance)
+    {
+        if (leaf == null)
+        {
+            return;
+        }
+
+        float currentDistance = 0f;
+        leafCorrectSwipeDistances.TryGetValue(leaf, out currentDistance);
+        currentDistance += Mathf.Max(0f, progressDistance);
+
+        float targetDistance = GetFollowDistanceWorldUnits();
+        float clampedDistance = Mathf.Min(targetDistance, currentDistance);
+        leafCorrectSwipeDistances[leaf] = clampedDistance;
+
+        Vector3 feedbackOffset = (Vector3)expectedDirection * clampedDistance;
+        feedbackOffset.z = 0f;
+        SetLeafFeedbackOffset(leaf, feedbackOffset);
+    }
+
+    private bool ShouldTriggerSuccessAnimation(GameObject leaf)
+    {
+        if (leaf == null || leavesInSuccessAnimation.Contains(leaf))
+        {
+            return false;
+        }
+
+        if (!leafCorrectSwipeDistances.TryGetValue(leaf, out float currentDistance))
+        {
+            return false;
+        }
+
+        return currentDistance >= GetFollowDistanceWorldUnits();
+    }
+
+    private float GetFollowDistanceWorldUnits()
+    {
+        float clampedCm = Mathf.Max(0f, correctSwipeFollowDistanceCm);
+        float dpi = Screen.dpi > 0f ? Screen.dpi : 96f;
+        float pixels = clampedCm * (dpi / 2.54f);
+
+        float worldDepth = Mathf.Abs(mainCam.transform.position.z);
+        Vector3 p0 = mainCam.ScreenToWorldPoint(new Vector3(0f, 0f, worldDepth));
+        Vector3 p1 = mainCam.ScreenToWorldPoint(new Vector3(1f, 0f, worldDepth));
+        float worldPerPixel = Vector3.Distance(p0, p1);
+
+        return pixels * worldPerPixel;
+    }
+
+    private IEnumerator AnimateSuccessfulSwipe(GameObject leaf, Vector2 direction, int pointerId)
+    {
+        if (leaf == null || !spawnedLeaves.ContainsKey(leaf))
+        {
+            yield break;
+        }
+
+        leavesInSuccessAnimation.Add(leaf);
+
+        float worldDepth = Mathf.Abs(mainCam.transform.position.z);
+        Vector3 minWorld = mainCam.ViewportToWorldPoint(new Vector3(0f, 0f, worldDepth));
+        Vector3 maxWorld = mainCam.ViewportToWorldPoint(new Vector3(1f, 1f, worldDepth));
+        float worldDiagonal = Vector2.Distance(new Vector2(minWorld.x, minWorld.y), new Vector2(maxWorld.x, maxWorld.y));
+        float glideDistance = worldDiagonal * Mathf.Max(1f, successGlideDistanceMultiplier);
+
+        Vector3 fromOffset = GetLeafFeedbackOffset(leaf);
+        Vector3 toOffset = fromOffset + (Vector3)direction.normalized * glideDistance;
+        toOffset.z = 0f;
+
+        float duration = Mathf.Max(0.05f, successGlideDuration);
+        float elapsed = 0f;
+
+        while (elapsed < duration && leaf != null && spawnedLeaves.ContainsKey(leaf))
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float eased = 1f - Mathf.Pow(1f - t, 3f);
+            Vector3 feedbackOffset = Vector3.Lerp(fromOffset, toOffset, eased);
+            SetLeafFeedbackOffset(leaf, feedbackOffset);
+            yield return null;
+        }
+
+        CompleteLeafSuccess(leaf, pointerId);
+    }
+
+    private void CompleteLeafSuccess(GameObject leaf, int pointerId)
+    {
+        if (leaf == null || !spawnedLeaves.ContainsKey(leaf))
+        {
+            return;
+        }
+
+        leavesInSuccessAnimation.Remove(leaf);
+        spawnedLeaves.Remove(leaf);
+        leafRenderers.Remove(leaf);
+        leafBasePositions.Remove(leaf);
+        leafFeedbackOffsets.Remove(leaf);
+        leafCorrectSwipeDistances.Remove(leaf);
+        Destroy(leaf);
+        AdvanceScratchOrder();
+
+        if (!isRunCompleted && spawnedLeaves.Count == 0)
+        {
+            isRunCompleted = true;
+            completionTime = Time.time - runStartTime;
+        }
     }
 
     private bool IsPointOnLeaf(GameObject leaf, Vector2 worldPosition)
@@ -347,12 +602,14 @@ public class GameplayLoop : MonoBehaviour
 
         if (hp <= 0f)
         {
+            leavesInSuccessAnimation.Remove(leaf);
             spawnedLeaves.Remove(leaf);
             leafRenderers.Remove(leaf);
+            leafBasePositions.Remove(leaf);
+            leafFeedbackOffsets.Remove(leaf);
+            leafCorrectSwipeDistances.Remove(leaf);
             Destroy(leaf);
-            blockedPointerIds.Add(pointerId);
             AdvanceScratchOrder();
-            RefreshLeafVisualStates();
 
             if (!isRunCompleted && spawnedLeaves.Count == 0)
             {
@@ -416,54 +673,62 @@ public class GameplayLoop : MonoBehaviour
         });
     }
 
-    private GameObject GetCurrentScratchableLeaf()
+    private GameObject UpdateCurrentActiveLeaf()
     {
         while (currentScratchIndex < leafScratchOrder.Count)
         {
             GameObject candidate = leafScratchOrder[currentScratchIndex];
             if (candidate != null && spawnedLeaves.ContainsKey(candidate))
             {
-                return candidate;
+                currentActiveLeaf = candidate;
+                return currentActiveLeaf;
             }
 
             currentScratchIndex++;
         }
 
+        currentActiveLeaf = null;
         return null;
     }
 
     private void AdvanceScratchOrder()
     {
         currentScratchIndex++;
-
-        // Force a new press/swipe for the next leaf so stacked leaves are not removed in one continuous drag.
-        lastTouchPositions.Clear();
-
-        while (currentScratchIndex < leafScratchOrder.Count)
-        {
-            GameObject candidate = leafScratchOrder[currentScratchIndex];
-            if (candidate != null && spawnedLeaves.ContainsKey(candidate))
-            {
-                break;
-            }
-
-            currentScratchIndex++;
-        }
+        ResetAllLeafFeedbackOffsets();
+        UpdateCurrentActiveLeaf();
+        RefreshLeafVisualStates();
     }
 
     private void RefreshLeafVisualStates()
     {
-        GameObject activeLeaf = GetCurrentScratchableLeaf();
+        if (currentActiveLeaf == null || !spawnedLeaves.ContainsKey(currentActiveLeaf))
+        {
+            UpdateCurrentActiveLeaf();
+        }
+
+        Dictionary<GameObject, int> leafRanks = new();
+        int rank = 0;
+        for (int i = 0; i < leafScratchOrder.Count; i++)
+        {
+            GameObject candidate = leafScratchOrder[i];
+            if (candidate != null && spawnedLeaves.ContainsKey(candidate) && !leafRanks.ContainsKey(candidate))
+            {
+                leafRanks[candidate] = rank;
+                rank++;
+            }
+        }
 
         foreach (KeyValuePair<GameObject, float> kvp in spawnedLeaves)
         {
             GameObject leaf = kvp.Key;
-            bool isActive = leaf == activeLeaf;
-            SetLeafVisualState(leaf, isActive);
+            ApplyLeafOrientationOffset(leaf);
+            bool isActive = leaf == currentActiveLeaf;
+            int scratchRank = leafRanks.TryGetValue(leaf, out int value) ? value : int.MaxValue;
+            SetLeafVisualState(leaf, isActive, scratchRank);
         }
     }
 
-    private void SetLeafVisualState(GameObject leaf, bool isActive)
+    private void SetLeafVisualState(GameObject leaf, bool isActive, int scratchRank)
     {
         if (leaf == null || !leafRenderers.TryGetValue(leaf, out SpriteRenderer[] renderers))
         {
@@ -481,7 +746,9 @@ public class GameplayLoop : MonoBehaviour
 
         float brightness = isActive ? 1f : nonScratchableBrightness;
         float clampedBrightness = Mathf.Clamp01(brightness);
-        int boost = Mathf.Max(0, activeLeafSortingOrderBoost);
+        int activeBoost = Mathf.Max(10000, activeLeafSortingOrderBoost);
+        int inactiveStep = Mathf.Max(0, inactiveLeafSortingOrderStep);
+        int rankBoost = scratchRank == int.MaxValue ? 0 : Mathf.Max(0, (leafScratchOrder.Count - scratchRank) * inactiveStep);
 
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -503,7 +770,9 @@ public class GameplayLoop : MonoBehaviour
 
             if (originalRendererSortingOrders.TryGetValue(renderer, out int baseOrder))
             {
-                renderer.sortingOrder = isActive ? baseOrder + boost : baseOrder;
+                renderer.sortingOrder = isActive
+                    ? baseOrder + rankBoost + activeBoost
+                    : baseOrder + rankBoost;
             }
         }
     }
