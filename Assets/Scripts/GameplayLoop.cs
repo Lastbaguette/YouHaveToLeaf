@@ -9,6 +9,7 @@ public class GameplayLoop : MonoBehaviour
 {
     [Header("Spawn")]
     [SerializeField] private GameObject leafPrefab;
+    [SerializeField] private GameObject leafWithLadybugPrefab;
     [SerializeField] private int leavesPerPoint = 1;
     [SerializeField] private float viewportPadding = 0.06f;
     [SerializeField] private float spawnJitter = 0.25f;
@@ -23,6 +24,10 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private float correctSwipeFollowDistanceCm = 2.5f;
     [SerializeField] private float successGlideDuration = 0.28f;
     [SerializeField] private float successGlideDistanceMultiplier = 2.4f;
+    [SerializeField] private float ladybugRubDistanceCm = 6f;
+    [SerializeField] private float ladybugVisualFollowDistanceCm = 0.35f;
+    [SerializeField] private float ladybugMinRubPixelDistance = 20f;
+    [SerializeField, Range(0.005f, 5f)] private float ladybugRubProgressMultiplier = 0.05f;
 
     [Header("Glissement")]
     [SerializeField] private float swipeDetectionRadius = 0.35f;
@@ -47,13 +52,16 @@ public class GameplayLoop : MonoBehaviour
     private readonly Dictionary<GameObject, SpriteRenderer[]> leafRenderers = new();
     private readonly Dictionary<GameObject, Vector3> leafBasePositions = new();
     private readonly Dictionary<GameObject, Vector3> leafFeedbackOffsets = new();
+    private readonly Dictionary<GameObject, float> leafInteractionProgressDistances = new();
     private readonly Dictionary<GameObject, float> leafCorrectSwipeDistances = new();
+    private readonly Dictionary<GameObject, bool> leafRequiresRubbing = new();
     private readonly Dictionary<SpriteRenderer, Color> originalRendererColors = new();
     private readonly Dictionary<SpriteRenderer, int> originalRendererSortingOrders = new();
     private readonly List<GameObject> leafScratchOrder = new();
     private readonly Dictionary<int, Vector2> lastTouchPositions = new();
     private readonly HashSet<int> blockedPointerIds = new();
     private readonly HashSet<GameObject> leavesInSuccessAnimation = new();
+    private static readonly System.Random ladybugRandom = new System.Random(System.Guid.NewGuid().GetHashCode());
     private Camera mainCam;
     private int currentScratchIndex;
     private GameObject currentActiveLeaf;
@@ -109,7 +117,9 @@ public class GameplayLoop : MonoBehaviour
         leafRenderers.Clear();
         leafBasePositions.Clear();
         leafFeedbackOffsets.Clear();
+        leafInteractionProgressDistances.Clear();
         leafCorrectSwipeDistances.Clear();
+        leafRequiresRubbing.Clear();
         originalRendererColors.Clear();
         originalRendererSortingOrders.Clear();
         leafScratchOrder.Clear();
@@ -119,6 +129,12 @@ public class GameplayLoop : MonoBehaviour
         float worldDepth = Mathf.Abs(mainCam.transform.position.z);
         Vector3 screenCenterWorld = mainCam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, worldDepth));
         screenCenterWorld.z = 0f;
+
+        int totalLeavesToSpawn = EdgeViewportPoints.Length * Mathf.Max(1, leavesPerPoint);
+        int ladybugLeafIndex = leafWithLadybugPrefab != null && totalLeavesToSpawn > 0
+            ? ladybugRandom.Next(totalLeavesToSpawn)
+            : -1;
+        int spawnIndex = 0;
 
         for (int i = 0; i < EdgeViewportPoints.Length; i++)
         {
@@ -137,10 +153,16 @@ public class GameplayLoop : MonoBehaviour
                     ? Quaternion.FromToRotation(Vector3.up, toCenter.normalized)
                     : Quaternion.identity;
 
-                GameObject leaf = Instantiate(leafPrefab, spawnPosition, rotation);
+                bool isLadybugLeaf = spawnIndex == ladybugLeafIndex;
+                GameObject selectedPrefab = isLadybugLeaf && leafWithLadybugPrefab != null
+                    ? leafWithLadybugPrefab
+                    : leafPrefab;
+                GameObject leaf = Instantiate(selectedPrefab, spawnPosition, rotation);
                 leafBasePositions[leaf] = spawnPosition;
                 leafFeedbackOffsets[leaf] = Vector3.zero;
+                leafInteractionProgressDistances[leaf] = 0f;
                 leafCorrectSwipeDistances[leaf] = 0f;
+                leafRequiresRubbing[leaf] = isLadybugLeaf;
                 ApplyLeafSpawnTuning(leaf);
                 spawnedLeaves[leaf] = leafHitPoints;
                 leafScratchOrder.Add(leaf);
@@ -156,6 +178,8 @@ public class GameplayLoop : MonoBehaviour
                         originalRendererSortingOrders[renderer] = renderer.sortingOrder;
                     }
                 }
+
+                spawnIndex++;
             }
         }
 
@@ -428,6 +452,27 @@ public class GameplayLoop : MonoBehaviour
         }
 
         Vector2 expectedDirection = -((Vector2)activeLeaf.transform.up).normalized;
+
+        if (leafRequiresRubbing.TryGetValue(activeLeaf, out bool requiresRubbing) && requiresRubbing)
+        {
+            float minRubPixels = Mathf.Max(minSwipePixelDistance, ladybugMinRubPixelDistance);
+            if (pixelDistance < minRubPixels)
+            {
+                return;
+            }
+
+            float rubProgressMultiplier = Mathf.Max(0.005f, ladybugRubProgressMultiplier);
+            float rubProgress = worldDelta.magnitude * rubProgressMultiplier;
+            ApplyCorrectDirectionFeedback(activeLeaf, worldDelta.normalized, rubProgress);
+
+            if (ShouldTriggerSuccessAnimation(activeLeaf))
+            {
+                StartCoroutine(AnimateSuccessfulSwipe(activeLeaf, worldDelta.normalized, pointerId));
+            }
+
+            return;
+        }
+
         float alignment = Vector2.Dot(worldDelta.normalized, expectedDirection);
         if (alignment < Mathf.Clamp01(minSwipeAlignment))
         {
@@ -463,11 +508,12 @@ public class GameplayLoop : MonoBehaviour
         }
 
         float currentDistance = 0f;
-        leafCorrectSwipeDistances.TryGetValue(leaf, out currentDistance);
+        leafInteractionProgressDistances.TryGetValue(leaf, out currentDistance);
         currentDistance += Mathf.Max(0f, progressDistance);
+        leafInteractionProgressDistances[leaf] = currentDistance;
 
-        float targetDistance = GetFollowDistanceWorldUnits();
-        float clampedDistance = Mathf.Min(targetDistance, currentDistance);
+        float targetDistance = GetVisualFollowDistanceWorldUnits(leaf);
+        float clampedDistance = Mathf.Min(targetDistance, leafInteractionProgressDistances[leaf]);
         leafCorrectSwipeDistances[leaf] = clampedDistance;
 
         Vector3 feedbackOffset = (Vector3)expectedDirection * clampedDistance;
@@ -482,17 +528,43 @@ public class GameplayLoop : MonoBehaviour
             return false;
         }
 
-        if (!leafCorrectSwipeDistances.TryGetValue(leaf, out float currentDistance))
+        if (!leafInteractionProgressDistances.TryGetValue(leaf, out float currentDistance))
         {
             return false;
         }
 
-        return currentDistance >= GetFollowDistanceWorldUnits();
+        float requiredDistance = GetRequiredInteractionDistanceWorldUnits(leaf);
+        return currentDistance >= requiredDistance;
+    }
+
+    private float GetRequiredInteractionDistanceWorldUnits(GameObject leaf)
+    {
+        if (leaf != null && leafRequiresRubbing.TryGetValue(leaf, out bool requiresRubbing) && requiresRubbing)
+        {
+            return GetDistanceWorldUnitsFromCentimeters(Mathf.Max(0f, ladybugRubDistanceCm));
+        }
+
+        return GetFollowDistanceWorldUnits();
+    }
+
+    private float GetVisualFollowDistanceWorldUnits(GameObject leaf)
+    {
+        if (leaf != null && leafRequiresRubbing.TryGetValue(leaf, out bool requiresRubbing) && requiresRubbing)
+        {
+            return GetDistanceWorldUnitsFromCentimeters(Mathf.Max(0f, ladybugVisualFollowDistanceCm));
+        }
+
+        return GetFollowDistanceWorldUnits();
     }
 
     private float GetFollowDistanceWorldUnits()
     {
-        float clampedCm = Mathf.Max(0f, correctSwipeFollowDistanceCm);
+        return GetDistanceWorldUnitsFromCentimeters(correctSwipeFollowDistanceCm);
+    }
+
+    private float GetDistanceWorldUnitsFromCentimeters(float centimeters)
+    {
+        float clampedCm = Mathf.Max(0f, centimeters);
         float dpi = Screen.dpi > 0f ? Screen.dpi : 96f;
         float pixels = clampedCm * (dpi / 2.54f);
 
@@ -551,7 +623,9 @@ public class GameplayLoop : MonoBehaviour
         leafRenderers.Remove(leaf);
         leafBasePositions.Remove(leaf);
         leafFeedbackOffsets.Remove(leaf);
+        leafInteractionProgressDistances.Remove(leaf);
         leafCorrectSwipeDistances.Remove(leaf);
+        leafRequiresRubbing.Remove(leaf);
         Destroy(leaf);
         AdvanceScratchOrder();
 
@@ -607,7 +681,9 @@ public class GameplayLoop : MonoBehaviour
             leafRenderers.Remove(leaf);
             leafBasePositions.Remove(leaf);
             leafFeedbackOffsets.Remove(leaf);
+            leafInteractionProgressDistances.Remove(leaf);
             leafCorrectSwipeDistances.Remove(leaf);
+            leafRequiresRubbing.Remove(leaf);
             Destroy(leaf);
             AdvanceScratchOrder();
 
