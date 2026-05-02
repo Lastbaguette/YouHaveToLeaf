@@ -10,6 +10,7 @@ public class GameplayLoop : MonoBehaviour
     [Header("Spawn")]
     [SerializeField] private GameObject leafPrefab;
     [SerializeField] private GameObject leafWithLadybugPrefab;
+    [SerializeField] private GameObject leafWithBeePrefab;
     [SerializeField] private int leavesPerPoint = 1;
     [SerializeField] private float viewportPadding = 0.06f;
     [SerializeField] private float spawnJitter = 0.25f;
@@ -28,6 +29,7 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private float ladybugVisualFollowDistanceCm = 0.35f;
     [SerializeField] private float ladybugMinRubPixelDistance = 20f;
     [SerializeField, Range(0.005f, 5f)] private float ladybugRubProgressMultiplier = 0.05f;
+    [SerializeField] private float beeIdleConversionDelay = 2f;
 
     [Header("Glissement")]
     [SerializeField] private float swipeDetectionRadius = 0.35f;
@@ -55,6 +57,8 @@ public class GameplayLoop : MonoBehaviour
     private readonly Dictionary<GameObject, float> leafInteractionProgressDistances = new();
     private readonly Dictionary<GameObject, float> leafCorrectSwipeDistances = new();
     private readonly Dictionary<GameObject, bool> leafRequiresRubbing = new();
+    private readonly Dictionary<GameObject, float> leafBeeLastTouchTimes = new();
+    private readonly Dictionary<GameObject, bool> leafIsBee = new();
     private readonly Dictionary<SpriteRenderer, Color> originalRendererColors = new();
     private readonly Dictionary<SpriteRenderer, int> originalRendererSortingOrders = new();
     private readonly List<GameObject> leafScratchOrder = new();
@@ -109,6 +113,7 @@ public class GameplayLoop : MonoBehaviour
 
         HandleTouchInput();
         HandleMouseInput();
+        UpdateBeeLeafTimers();
     }
 
     private void SpawnLeavesOnScreenEdges()
@@ -120,6 +125,8 @@ public class GameplayLoop : MonoBehaviour
         leafInteractionProgressDistances.Clear();
         leafCorrectSwipeDistances.Clear();
         leafRequiresRubbing.Clear();
+        leafBeeLastTouchTimes.Clear();
+        leafIsBee.Clear();
         originalRendererColors.Clear();
         originalRendererSortingOrders.Clear();
         leafScratchOrder.Clear();
@@ -133,6 +140,9 @@ public class GameplayLoop : MonoBehaviour
         int totalLeavesToSpawn = EdgeViewportPoints.Length * Mathf.Max(1, leavesPerPoint);
         int ladybugLeafIndex = leafWithLadybugPrefab != null && totalLeavesToSpawn > 0
             ? ladybugRandom.Next(totalLeavesToSpawn)
+            : -1;
+        int beeLeafIndex = leafWithBeePrefab != null && totalLeavesToSpawn > 0
+            ? GetRandomLeafIndexExcluding(totalLeavesToSpawn, ladybugLeafIndex)
             : -1;
         int spawnIndex = 0;
 
@@ -154,8 +164,11 @@ public class GameplayLoop : MonoBehaviour
                     : Quaternion.identity;
 
                 bool isLadybugLeaf = spawnIndex == ladybugLeafIndex;
+                bool isBeeLeaf = spawnIndex == beeLeafIndex;
                 GameObject selectedPrefab = isLadybugLeaf && leafWithLadybugPrefab != null
                     ? leafWithLadybugPrefab
+                    : isBeeLeaf && leafWithBeePrefab != null
+                        ? leafWithBeePrefab
                     : leafPrefab;
                 GameObject leaf = Instantiate(selectedPrefab, spawnPosition, rotation);
                 leafBasePositions[leaf] = spawnPosition;
@@ -163,6 +176,11 @@ public class GameplayLoop : MonoBehaviour
                 leafInteractionProgressDistances[leaf] = 0f;
                 leafCorrectSwipeDistances[leaf] = 0f;
                 leafRequiresRubbing[leaf] = isLadybugLeaf;
+                leafIsBee[leaf] = isBeeLeaf;
+                if (isBeeLeaf)
+                {
+                    leafBeeLastTouchTimes[leaf] = Time.time;
+                }
                 ApplyLeafSpawnTuning(leaf);
                 spawnedLeaves[leaf] = leafHitPoints;
                 leafScratchOrder.Add(leaf);
@@ -303,6 +321,7 @@ public class GameplayLoop : MonoBehaviour
             if (touch.phase == UnityEngine.TouchPhase.Began)
             {
                 lastTouchPositions[fingerId] = touch.position;
+                RegisterBeeLeafTouch(touch.position);
                 continue;
             }
 
@@ -330,6 +349,7 @@ public class GameplayLoop : MonoBehaviour
 
             if (touch.phase == UnityEngine.TouchPhase.Moved)
             {
+                RegisterBeeLeafTouch(touch.position);
                 TrySlideOnActiveLeaf(lastPos, touch.position, fingerId);
 
                 lastTouchPositions[fingerId] = touch.position;
@@ -348,16 +368,18 @@ public class GameplayLoop : MonoBehaviour
         bool mouseDown = IsPrimaryMouseDown();
         bool mouseHeld = IsPrimaryMouseHeld();
         bool mouseUp = IsPrimaryMouseUp();
+        Vector2 mousePos = GetMouseScreenPosition();
 
         if (mouseDown)
         {
-            Vector2 mousePos = GetMouseScreenPosition();
             lastTouchPositions[-1] = mousePos;
+            RegisterBeeLeafTouch(mousePos);
         }
 
         if (mouseHeld && lastTouchPositions.TryGetValue(-1, out Vector2 lastMousePos))
         {
-            Vector2 mousePos = GetMouseScreenPosition();
+            RegisterBeeLeafTouch(mousePos);
+
             if (!blockedPointerIds.Contains(-1))
             {
                 TrySlideOnActiveLeaf(lastMousePos, mousePos, -1);
@@ -433,6 +455,11 @@ public class GameplayLoop : MonoBehaviour
         }
 
         if (leavesInSuccessAnimation.Contains(activeLeaf))
+        {
+            return;
+        }
+
+        if (IsBeeLeaf(activeLeaf))
         {
             return;
         }
@@ -626,6 +653,8 @@ public class GameplayLoop : MonoBehaviour
         leafInteractionProgressDistances.Remove(leaf);
         leafCorrectSwipeDistances.Remove(leaf);
         leafRequiresRubbing.Remove(leaf);
+        leafBeeLastTouchTimes.Remove(leaf);
+        leafIsBee.Remove(leaf);
         Destroy(leaf);
         AdvanceScratchOrder();
 
@@ -684,6 +713,8 @@ public class GameplayLoop : MonoBehaviour
             leafInteractionProgressDistances.Remove(leaf);
             leafCorrectSwipeDistances.Remove(leaf);
             leafRequiresRubbing.Remove(leaf);
+            leafBeeLastTouchTimes.Remove(leaf);
+            leafIsBee.Remove(leaf);
             Destroy(leaf);
             AdvanceScratchOrder();
 
@@ -749,6 +780,139 @@ public class GameplayLoop : MonoBehaviour
         });
     }
 
+    private int GetRandomLeafIndexExcluding(int totalLeaves, int excludedIndex)
+    {
+        if (totalLeaves <= 0)
+        {
+            return -1;
+        }
+
+        if (excludedIndex < 0 || excludedIndex >= totalLeaves)
+        {
+            return ladybugRandom.Next(totalLeaves);
+        }
+
+        if (totalLeaves == 1)
+        {
+            return 0;
+        }
+
+        int randomIndex = ladybugRandom.Next(totalLeaves - 1);
+        return randomIndex >= excludedIndex ? randomIndex + 1 : randomIndex;
+    }
+
+    private bool IsBeeLeaf(GameObject leaf)
+    {
+        return leaf != null && leafIsBee.TryGetValue(leaf, out bool isBee) && isBee;
+    }
+
+    private bool RegisterBeeLeafTouch(Vector2 screenPosition)
+    {
+        GameObject activeLeaf = currentActiveLeaf;
+        if (!IsBeeLeaf(activeLeaf))
+        {
+            return false;
+        }
+
+        Vector2 worldPosition = ScreenToWorld2D(screenPosition);
+        if (!IsPointOnLeaf(activeLeaf, worldPosition))
+        {
+            return false;
+        }
+
+        leafBeeLastTouchTimes[activeLeaf] = Time.time;
+        return true;
+    }
+
+    private void UpdateBeeLeafTimers()
+    {
+        GameObject activeLeaf = currentActiveLeaf;
+        if (!IsBeeLeaf(activeLeaf))
+        {
+            return;
+        }
+
+        if (!leafBeeLastTouchTimes.TryGetValue(activeLeaf, out float activationTime))
+        {
+            return;
+        }
+
+        float delay = Mathf.Max(0.01f, beeIdleConversionDelay);
+        if (Time.time - activationTime >= delay)
+        {
+            ConvertBeeLeafToNormalLeaf(activeLeaf);
+        }
+    }
+
+    private void ConvertBeeLeafToNormalLeaf(GameObject beeLeaf)
+    {
+        if (!IsBeeLeaf(beeLeaf) || !spawnedLeaves.TryGetValue(beeLeaf, out float hitPoints))
+        {
+            return;
+        }
+
+        Vector3 position = beeLeaf.transform.position;
+        Quaternion rotation = beeLeaf.transform.rotation;
+        Vector3 scale = beeLeaf.transform.localScale;
+        Vector3 basePosition = leafBasePositions.TryGetValue(beeLeaf, out Vector3 storedBasePosition)
+            ? storedBasePosition
+            : position;
+        Vector3 feedbackOffset = leafFeedbackOffsets.TryGetValue(beeLeaf, out Vector3 storedFeedbackOffset)
+            ? storedFeedbackOffset
+            : Vector3.zero;
+        int scratchIndex = leafScratchOrder.IndexOf(beeLeaf);
+        bool wasCurrentActive = beeLeaf == currentActiveLeaf;
+
+        GameObject normalLeaf = Instantiate(leafPrefab, position, rotation);
+        normalLeaf.transform.localScale = scale;
+
+        leafBasePositions[normalLeaf] = basePosition;
+        leafFeedbackOffsets[normalLeaf] = feedbackOffset;
+        leafInteractionProgressDistances[normalLeaf] = 0f;
+        leafCorrectSwipeDistances[normalLeaf] = 0f;
+        leafRequiresRubbing[normalLeaf] = false;
+        leafIsBee[normalLeaf] = false;
+        spawnedLeaves[normalLeaf] = hitPoints;
+
+        SpriteRenderer[] renderers = normalLeaf.GetComponentsInChildren<SpriteRenderer>(true);
+        leafRenderers[normalLeaf] = renderers;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer renderer = renderers[i];
+            if (renderer != null)
+            {
+                originalRendererColors[renderer] = renderer.color;
+                originalRendererSortingOrders[renderer] = renderer.sortingOrder;
+            }
+        }
+
+        ApplyLeafOrientationOffset(normalLeaf);
+
+        if (scratchIndex >= 0 && scratchIndex < leafScratchOrder.Count)
+        {
+            leafScratchOrder[scratchIndex] = normalLeaf;
+        }
+
+        leafBeeLastTouchTimes.Remove(beeLeaf);
+        leafIsBee.Remove(beeLeaf);
+        leafRequiresRubbing.Remove(beeLeaf);
+        leafInteractionProgressDistances.Remove(beeLeaf);
+        leafCorrectSwipeDistances.Remove(beeLeaf);
+        leafFeedbackOffsets.Remove(beeLeaf);
+        leafBasePositions.Remove(beeLeaf);
+        leafRenderers.Remove(beeLeaf);
+        spawnedLeaves.Remove(beeLeaf);
+        leavesInSuccessAnimation.Remove(beeLeaf);
+        Destroy(beeLeaf);
+
+        if (wasCurrentActive)
+        {
+            currentActiveLeaf = normalLeaf;
+        }
+
+        RefreshLeafVisualStates();
+    }
+
     private GameObject UpdateCurrentActiveLeaf()
     {
         while (currentScratchIndex < leafScratchOrder.Count)
@@ -809,6 +973,21 @@ public class GameplayLoop : MonoBehaviour
         if (leaf == null || !leafRenderers.TryGetValue(leaf, out SpriteRenderer[] renderers))
         {
             return;
+        }
+
+        if (IsBeeLeaf(leaf))
+        {
+            if (isActive)
+            {
+                if (!leafBeeLastTouchTimes.ContainsKey(leaf))
+                {
+                    leafBeeLastTouchTimes[leaf] = Time.time;
+                }
+            }
+            else
+            {
+                leafBeeLastTouchTimes.Remove(leaf);
+            }
         }
 
         Collider2D[] colliders = leaf.GetComponentsInChildren<Collider2D>(true);

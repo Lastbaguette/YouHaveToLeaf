@@ -166,6 +166,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameplayLoop
   leafPrefab: {fileID: 612383536976692005, guid: c8766846889e8624a8b31cae199bada5, type: 3}
   leafWithLadybugPrefab: {fileID: 7342969592870415060, guid: b2105134c920ea04e848dba992bc4437, type: 3}
+  leafWithBeePrefab: {fileID: 528847960983857244, guid: a4e12d72e9843c047ad2911578bfc87a, type: 3}
   leavesPerPoint: 1
   viewportPadding: 0.06
   spawnJitter: 0.25
@@ -182,6 +183,7 @@ MonoBehaviour:
   ladybugVisualFollowDistanceCm: 0.35
   ladybugMinRubPixelDistance: 6
   ladybugRubProgressMultiplier: 0.35
+  beeIdleConversionDelay: 2
   swipeDetectionRadius: 0.35
   swipeProgressPerPixel: 0.03
   minSwipePixelDistance: 1
