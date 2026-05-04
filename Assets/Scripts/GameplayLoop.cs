@@ -1,6 +1,8 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 using System.Collections;
+using TMPro;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -44,11 +46,14 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private int activeLeafSortingOrderBoost = 200;
     [SerializeField] private int inactiveLeafSortingOrderStep = 5;
 
-    [Header("Timer")]
-    [SerializeField] private bool showCompletionTimer = true;
-    [SerializeField] private string completionTimerLabel = "Temps";
-    [SerializeField] private Vector2 completionTimerScreenPosition = new Vector2(20f, 20f);
-    [SerializeField] private int completionTimerFontSize = 26;
+    [Header("End of Run UI")]
+    [SerializeField] private GameObject endRunPanel;
+    [SerializeField] private GameObject nameEntrySection;
+    [SerializeField] private GameObject leaderboardSection;
+    [SerializeField] private TMP_InputField nameInputField;
+    [SerializeField] private TMP_Text runTimeDisplayText;
+    [SerializeField] private TMP_Text rankDisplayText;
+    [SerializeField] private LeaderboardUIManager leaderboardUIManager;
 
     private readonly Dictionary<GameObject, float> spawnedLeaves = new();
     private readonly Dictionary<GameObject, SpriteRenderer[]> leafRenderers = new();
@@ -72,6 +77,7 @@ public class GameplayLoop : MonoBehaviour
     private float runStartTime;
     private float completionTime;
     private bool isRunCompleted;
+    private LeaderboardEntry currentRunEntry;
 
     private static readonly Vector2[] EdgeViewportPoints =
     {
@@ -107,6 +113,12 @@ public class GameplayLoop : MonoBehaviour
     private void Update()
     {
         if (mainCam == null)
+        {
+            return;
+        }
+
+        // Block all game input once the run is over
+        if (isRunCompleted)
         {
             return;
         }
@@ -662,6 +674,7 @@ public class GameplayLoop : MonoBehaviour
         {
             isRunCompleted = true;
             completionTime = Time.time - runStartTime;
+            ShowEndRunPanel();
         }
     }
 
@@ -1032,38 +1045,73 @@ public class GameplayLoop : MonoBehaviour
         }
     }
 
-    private void OnGUI()
+    // ─── End-of-Run Panel ────────────────────────────────────────────
+
+    private void ShowEndRunPanel()
     {
-        if (!showCompletionTimer || !isRunCompleted)
+        if (endRunPanel == null)
         {
             return;
         }
 
-        int fontSize = Mathf.Max(10, completionTimerFontSize);
-        GUIStyle style = new GUIStyle(GUI.skin.label)
+        endRunPanel.SetActive(true);
+
+        // Show name-entry section first, hide leaderboard section
+        if (nameEntrySection != null) nameEntrySection.SetActive(true);
+        if (leaderboardSection != null) leaderboardSection.SetActive(false);
+
+        if (runTimeDisplayText != null)
         {
-            fontSize = fontSize,
-            fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white }
-        };
+            runTimeDisplayText.text = string.Format("Temps : {0:F2}s", completionTime);
+        }
 
-        string text = string.Format("{0} : {1:0.00}s", completionTimerLabel, completionTime);
-        Vector2 size = style.CalcSize(new GUIContent(text));
-        Rect shadowRect = new Rect(
-            completionTimerScreenPosition.x + 2f,
-            completionTimerScreenPosition.y + 2f,
-            size.x,
-            size.y);
-        Rect textRect = new Rect(
-            completionTimerScreenPosition.x,
-            completionTimerScreenPosition.y,
-            size.x,
-            size.y);
+        if (nameInputField != null)
+        {
+            nameInputField.text = string.Empty;
+        }
+    }
 
-        Color previousColor = GUI.color;
-        GUI.color = new Color(0f, 0f, 0f, 0.8f);
-        GUI.Label(shadowRect, text, style);
-        GUI.color = previousColor;
-        GUI.Label(textRect, text, style);
+    /// <summary>
+    /// Called by the Confirm button. Registers the entry and switches to the leaderboard view.
+    /// </summary>
+    public void OnConfirmName()
+    {
+        string playerName = nameInputField != null ? nameInputField.text : string.Empty;
+        currentRunEntry = LeaderboardManager.AddEntry(playerName, completionTime);
+
+        // Hide name entry, show leaderboard
+        if (nameEntrySection != null) nameEntrySection.SetActive(false);
+        if (leaderboardSection != null) leaderboardSection.SetActive(true);
+
+        // Show rank label
+        if (rankDisplayText != null)
+        {
+            int rank = LeaderboardManager.GetRank(currentRunEntry);
+            rankDisplayText.text = string.Format("#{0} — {1}", rank, currentRunEntry.playerName);
+        }
+
+        // Populate scroll list with the current player highlighted in gold
+        if (leaderboardUIManager != null)
+        {
+            leaderboardUIManager.Refresh(currentRunEntry);
+        }
+    }
+
+    /// <summary>Replay button — reloads the current scene.</summary>
+    public void OnReplay()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    /// <summary>Back to Menu button — loads the MainMenu scene.</summary>
+    public void OnBackToMenu()
+    {
+        SceneManager.LoadScene("MainMenu");
+    }
+
+    /// <summary>Quit button.</summary>
+    public void OnQuitGame()
+    {
+        Application.Quit();
     }
 }
