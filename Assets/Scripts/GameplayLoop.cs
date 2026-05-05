@@ -58,6 +58,8 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private int completionTimerFontSize = 26;
     [Header("End of Run UI")]
     [SerializeField] private float endRunPanelDelay = 1.5f;
+    [SerializeField] private GameObject celebrationPanel;
+    [SerializeField] private ParticleSystem confettiSystem;
     [SerializeField] private GameObject endRunPanel;
     [SerializeField] private GameObject nameEntrySection;
     [SerializeField] private GameObject leaderboardSection;
@@ -1218,10 +1220,17 @@ public class GameplayLoop : MonoBehaviour
 
     private IEnumerator ShowEndRunPanelDelayed()
     {
+        if (celebrationPanel != null) celebrationPanel.SetActive(true);
+        if (confettiSystem != null) { confettiSystem.Clear(); confettiSystem.Play(); }
+
         if (endRunPanelDelay > 0f)
         {
             yield return new WaitForSeconds(endRunPanelDelay);
         }
+
+        if (celebrationPanel != null) celebrationPanel.SetActive(false);
+        if (confettiSystem != null) { confettiSystem.Stop(); confettiSystem.Clear(); }
+
 
         if (endRunPanel == null)
         {
