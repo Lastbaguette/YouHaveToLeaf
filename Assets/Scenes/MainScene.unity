@@ -1278,10 +1278,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1658651207}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -540.1615, y: -293.13354}
-  m_SizeDelta: {x: 1080, y: 507.2321}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0.000007618987}
+  m_SizeDelta: {x: 0, y: -0.000015822352}
   m_Pivot: {x: 0.4998511, y: 0.51846683}
 --- !u!199 &1719517585
 ParticleSystemRenderer:
