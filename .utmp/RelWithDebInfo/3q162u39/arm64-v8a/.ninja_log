@@ -1,0 +1,12 @@
+# ninja log v5
+52	600	7996771867603421	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	929f287d6533773e
+601	883	7996771870011530	H:/Desktop/Cours/ING3/Immersion/YouHaveToLeaf/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3q162u39/obj/arm64-v8a/libswappywrapper.so	3de877791da3a008
+19	2883	7996771890424127	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	779cb727c5d400c8
+25	2926	7996771890861518	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	635c51ab5aa1c750
+1	2941	7996771891045417	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	3d39087a72c1b737
+37	3009	7996771891709021	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	15be6dc5ebdce27
+13	3149	7996771893097631	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	1004b60ad5552514
+30	3382	7996771895422476	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	99ecfd35c8618905
+8	3500	7996771896583188	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	ffb26799405e6849
+44	3666	7996771898325241	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	56de7ba1e54e3ff2
+3667	3800	7996771899685684	H:/Desktop/Cours/ING3/Immersion/YouHaveToLeaf/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3q162u39/obj/arm64-v8a/libgame.so	8eb420ed811eaab5

@@ -518,9 +518,9 @@ MonoBehaviour:
   nonScratchableBrightness: 0.499
   activeLeafSortingOrderBoost: 200
   inactiveLeafSortingOrderStep: 5
-  insectSlideOffDuration: 0.28
-  insectSlideOffDistanceMultiplier: 1.2
-  insectInteractionUnlockDelay: 0.25
+  insectSlideOffDuration: 0.7
+  insectSlideOffDistanceMultiplier: 0.5
+  insectInteractionUnlockDelay: 0.1
   showCompletionTimer: 0
   completionTimerLabel: Temps
   completionTimerScreenPosition: {x: 20, y: 20}
@@ -1280,9 +1280,9 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -540, y: -302.5}
+  m_AnchoredPosition: {x: -540.1615, y: -293.13354}
   m_SizeDelta: {x: 1080, y: 507.2321}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 0.4998511, y: 0.51846683}
 --- !u!199 &1719517585
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -2001,8 +2001,8 @@ ParticleSystem:
     radiusThickness: 1
     donutRadius: 0.2
     m_Position: {x: 0, y: 0, z: 0}
-    m_Rotation: {x: 0, y: 0, z: 0}
-    m_Scale: {x: 15, y: 15, z: 15}
+    m_Rotation: {x: -0, y: 0, z: 0}
+    m_Scale: {x: 15, y: 11.144423, z: 0}
     placementMode: 0
     m_MeshMaterialIndex: 0
     m_MeshNormalOffset: 0
