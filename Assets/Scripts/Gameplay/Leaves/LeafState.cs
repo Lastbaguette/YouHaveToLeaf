@@ -10,7 +10,6 @@ namespace YouHaveToLeaf.Gameplay.Leaves
     {
         public GameObject GameObject { get; }
         public Vector3 BasePosition { get; }
-        public Vector3 RestingPosition { get; set; }
         public Vector3 FeedbackOffset { get; set; }
         public float InteractionProgressDistance { get; set; }
         public bool RequiresRubbing { get; set; }
@@ -22,7 +21,6 @@ namespace YouHaveToLeaf.Gameplay.Leaves
         public Transform InsectTransform { get; set; }
         public SpriteRenderer InsectRenderer { get; set; }
         public SpriteRenderer[] Renderers { get; }
-        public Collider2D[] Colliders { get; }
         public Dictionary<SpriteRenderer, Color> OriginalColors { get; } = new();
         public Dictionary<SpriteRenderer, int> OriginalSortingOrders { get; } = new();
 
@@ -30,11 +28,9 @@ namespace YouHaveToLeaf.Gameplay.Leaves
         {
             GameObject = gameObject;
             BasePosition = basePosition;
-            RestingPosition = basePosition;
             RequiresRubbing = requiresRubbing;
             IsBee = isBee;
 
-            Colliders = gameObject.GetComponentsInChildren<Collider2D>(true);
             Renderers = gameObject.GetComponentsInChildren<SpriteRenderer>(true);
             for (int i = 0; i < Renderers.Length; i++)
             {

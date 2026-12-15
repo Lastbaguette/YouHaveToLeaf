@@ -9,14 +9,12 @@ namespace YouHaveToLeaf.Gameplay.Leaves
     public sealed class LeafVisualController
     {
         private readonly LeafRegistry registry;
-        private readonly Vector3 screenCenterWorld;
-        private readonly bool hasCamera;
+        private readonly Camera mainCam;
         private readonly float verticalLeafSpawnOffset;
         private readonly float horizontalLeafSpawnOffset;
         private readonly float nonScratchableBrightness;
         private readonly int activeLeafSortingOrderBoost;
         private readonly int inactiveLeafSortingOrderStep;
-        private readonly Dictionary<GameObject, int> leafRanksBuffer = new();
 
         public LeafVisualController(
             LeafRegistry registry,
@@ -28,41 +26,34 @@ namespace YouHaveToLeaf.Gameplay.Leaves
             int inactiveLeafSortingOrderStep)
         {
             this.registry = registry;
+            this.mainCam = mainCam;
             this.verticalLeafSpawnOffset = verticalLeafSpawnOffset;
             this.horizontalLeafSpawnOffset = horizontalLeafSpawnOffset;
             this.nonScratchableBrightness = nonScratchableBrightness;
             this.activeLeafSortingOrderBoost = activeLeafSortingOrderBoost;
             this.inactiveLeafSortingOrderStep = inactiveLeafSortingOrderStep;
-
-            if (mainCam != null)
-            {
-                hasCamera = true;
-                float worldDepth = Mathf.Abs(mainCam.transform.position.z);
-                screenCenterWorld = mainCam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, worldDepth));
-                screenCenterWorld.z = 0f;
-            }
         }
 
         public void ApplyLeafOrientationOffset(GameObject leaf)
         {
-            if (!hasCamera || !registry.TryGetState(leaf, out LeafState state))
+            if (!registry.TryGetState(leaf, out LeafState state) || mainCam == null)
             {
                 return;
             }
 
+            float worldDepth = Mathf.Abs(mainCam.transform.position.z);
+            Vector3 screenCenterWorld = mainCam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, worldDepth));
+            screenCenterWorld.z = 0f;
+
             Vector2 toCenter = (Vector2)(screenCenterWorld - state.BasePosition);
             if (toCenter.sqrMagnitude <= 0.0001f)
             {
-                state.RestingPosition = state.BasePosition;
-            }
-            else
-            {
-                Vector2 dir = toCenter.normalized;
-                float offset = GetDirectionWeightedOffset(dir);
-                state.RestingPosition = state.BasePosition + (Vector3)dir * offset;
+                leaf.transform.position = state.BasePosition + state.FeedbackOffset;
+                return;
             }
 
-            leaf.transform.position = state.RestingPosition + state.FeedbackOffset;
+            float offset = GetDirectionWeightedOffset(toCenter.normalized);
+            leaf.transform.position = state.BasePosition + (Vector3)toCenter.normalized * offset + state.FeedbackOffset;
         }
 
         public Vector3 GetLeafFeedbackOffset(GameObject leaf)
@@ -78,7 +69,7 @@ namespace YouHaveToLeaf.Gameplay.Leaves
             }
 
             state.FeedbackOffset = feedbackOffset;
-            leaf.transform.position = state.RestingPosition + feedbackOffset;
+            ApplyLeafOrientationOffset(leaf);
         }
 
         public void ResetLeafFeedbackOffset(GameObject leaf)
@@ -89,7 +80,7 @@ namespace YouHaveToLeaf.Gameplay.Leaves
             }
 
             state.FeedbackOffset = Vector3.zero;
-            leaf.transform.position = state.RestingPosition;
+            ApplyLeafOrientationOffset(leaf);
         }
 
         public void ResetAllLeafFeedbackOffsets()
@@ -99,7 +90,7 @@ namespace YouHaveToLeaf.Gameplay.Leaves
                 if (state.GameObject != null)
                 {
                     state.FeedbackOffset = Vector3.zero;
-                    state.GameObject.transform.position = state.RestingPosition;
+                    ApplyLeafOrientationOffset(state.GameObject);
                 }
             }
         }
@@ -111,15 +102,15 @@ namespace YouHaveToLeaf.Gameplay.Leaves
                 registry.UpdateCurrentActiveLeaf();
             }
 
-            leafRanksBuffer.Clear();
+            Dictionary<GameObject, int> leafRanks = new();
             int rank = 0;
             IReadOnlyList<GameObject> scratchOrder = registry.ScratchOrder;
             for (int i = 0; i < scratchOrder.Count; i++)
             {
                 GameObject candidate = scratchOrder[i];
-                if (candidate != null && registry.Contains(candidate) && !leafRanksBuffer.ContainsKey(candidate))
+                if (candidate != null && registry.Contains(candidate) && !leafRanks.ContainsKey(candidate))
                 {
-                    leafRanksBuffer[candidate] = rank;
+                    leafRanks[candidate] = rank;
                     rank++;
                 }
             }
@@ -127,9 +118,9 @@ namespace YouHaveToLeaf.Gameplay.Leaves
             foreach (LeafState state in registry.AllLeaves)
             {
                 GameObject leaf = state.GameObject;
-                leaf.transform.position = state.RestingPosition + state.FeedbackOffset;
+                ApplyLeafOrientationOffset(leaf);
                 bool isActive = leaf == registry.CurrentActiveLeaf;
-                int scratchRank = leafRanksBuffer.TryGetValue(leaf, out int value) ? value : int.MaxValue;
+                int scratchRank = leafRanks.TryGetValue(leaf, out int value) ? value : int.MaxValue;
                 SetLeafVisualState(state, isActive, scratchRank);
             }
         }
@@ -157,14 +148,12 @@ namespace YouHaveToLeaf.Gameplay.Leaves
                 }
             }
 
-            if (state.Colliders != null)
+            Collider2D[] colliders = leaf.GetComponentsInChildren<Collider2D>(true);
+            for (int i = 0; i < colliders.Length; i++)
             {
-                for (int i = 0; i < state.Colliders.Length; i++)
+                if (colliders[i] != null)
                 {
-                    if (state.Colliders[i] != null)
-                    {
-                        state.Colliders[i].enabled = isActive;
-                    }
+                    colliders[i].enabled = isActive;
                 }
             }
 

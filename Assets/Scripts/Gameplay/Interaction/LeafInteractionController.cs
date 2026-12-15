@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using YouHaveToLeaf.Gameplay.Leaves;
 
@@ -30,15 +29,11 @@ namespace YouHaveToLeaf.Gameplay.Interaction
         private readonly float swipeProgressPerPixel;
         private readonly float minSwipePixelDistance;
         private readonly float minSwipeAlignment;
+        private readonly bool useLayerMask;
+        private readonly LayerMask leafLayerMask;
         private readonly float insectSlideOffDuration;
         private readonly float insectSlideOffDistanceMultiplier;
         private readonly float insectInteractionUnlockDelay;
-
-        private readonly ContactFilter2D leafContactFilter;
-        private readonly List<Collider2D> overlapResultsBuffer = new(16);
-        private readonly float worldDepth;
-        private readonly float worldUnitsPerCm;
-        private readonly float screenWorldDiagonal;
 
         public LeafInteractionController(
             MonoBehaviour coroutineRunner,
@@ -83,28 +78,11 @@ namespace YouHaveToLeaf.Gameplay.Interaction
             this.swipeProgressPerPixel = swipeProgressPerPixel;
             this.minSwipePixelDistance = minSwipePixelDistance;
             this.minSwipeAlignment = minSwipeAlignment;
+            this.useLayerMask = useLayerMask;
+            this.leafLayerMask = leafLayerMask;
             this.insectSlideOffDuration = insectSlideOffDuration;
             this.insectSlideOffDistanceMultiplier = insectSlideOffDistanceMultiplier;
             this.insectInteractionUnlockDelay = insectInteractionUnlockDelay;
-
-            leafContactFilter = new ContactFilter2D
-            {
-                useTriggers = Physics2D.queriesHitTriggers,
-                useLayerMask = useLayerMask,
-                layerMask = leafLayerMask
-            };
-
-            worldDepth = Mathf.Abs(mainCam.transform.position.z);
-
-            float dpi = Screen.dpi > 0f ? Screen.dpi : 96f;
-            float pixelsPerCm = dpi / 2.54f;
-            Vector3 p0 = mainCam.ScreenToWorldPoint(new Vector3(0f, 0f, worldDepth));
-            Vector3 p1 = mainCam.ScreenToWorldPoint(new Vector3(1f, 0f, worldDepth));
-            worldUnitsPerCm = pixelsPerCm * Vector3.Distance(p0, p1);
-
-            Vector3 minWorld = mainCam.ViewportToWorldPoint(new Vector3(0f, 0f, worldDepth));
-            Vector3 maxWorld = mainCam.ViewportToWorldPoint(new Vector3(1f, 1f, worldDepth));
-            screenWorldDiagonal = Vector2.Distance(new Vector2(minWorld.x, minWorld.y), new Vector2(maxWorld.x, maxWorld.y));
         }
 
         public void TrySlideOnActiveLeaf(Vector2 fromScreen, Vector2 toScreen)
@@ -168,18 +146,20 @@ namespace YouHaveToLeaf.Gameplay.Interaction
 
         public Vector2 ScreenToWorld2D(Vector2 screenPosition)
         {
-            Vector3 world = mainCam.ScreenToWorldPoint(new Vector3(screenPosition.x, screenPosition.y, worldDepth));
+            float depth = Mathf.Abs(mainCam.transform.position.z);
+            Vector3 world = mainCam.ScreenToWorldPoint(new Vector3(screenPosition.x, screenPosition.y, depth));
             return new Vector2(world.x, world.y);
         }
 
         public bool IsPointOnLeaf(GameObject leaf, Vector2 worldPosition)
         {
-            overlapResultsBuffer.Clear();
-            int hitCount = Physics2D.OverlapCircle(worldPosition, swipeDetectionRadius, leafContactFilter, overlapResultsBuffer);
+            Collider2D[] hits = useLayerMask
+                ? Physics2D.OverlapCircleAll(worldPosition, swipeDetectionRadius, leafLayerMask)
+                : Physics2D.OverlapCircleAll(worldPosition, swipeDetectionRadius);
 
-            for (int i = 0; i < hitCount; i++)
+            for (int i = 0; i < hits.Length; i++)
             {
-                GameObject hitLeaf = registry.ResolveSpawnedLeaf(overlapResultsBuffer[i]);
+                GameObject hitLeaf = registry.ResolveSpawnedLeaf(hits[i]);
                 if (hitLeaf != null && hitLeaf == leaf)
                 {
                     return true;
@@ -221,7 +201,7 @@ namespace YouHaveToLeaf.Gameplay.Interaction
                 ? state.InsectRenderer
                 : insect.GetComponent<SpriteRenderer>();
 
-            float glideDistance = screenWorldDiagonal * Mathf.Max(0.5f, insectSlideOffDistanceMultiplier);
+            float glideDistance = GetScreenWorldDiagonal() * Mathf.Max(0.5f, insectSlideOffDistanceMultiplier);
             Vector3 from = insect.position;
             Vector3 to = from + (Vector3)direction.normalized * glideDistance;
             to.z = from.z - 0.2f;
@@ -339,7 +319,24 @@ namespace YouHaveToLeaf.Gameplay.Interaction
 
         private float GetDistanceWorldUnitsFromCentimeters(float centimeters)
         {
-            return Mathf.Max(0f, centimeters) * worldUnitsPerCm;
+            float clampedCm = Mathf.Max(0f, centimeters);
+            float dpi = Screen.dpi > 0f ? Screen.dpi : 96f;
+            float pixels = clampedCm * (dpi / 2.54f);
+
+            float worldDepth = Mathf.Abs(mainCam.transform.position.z);
+            Vector3 p0 = mainCam.ScreenToWorldPoint(new Vector3(0f, 0f, worldDepth));
+            Vector3 p1 = mainCam.ScreenToWorldPoint(new Vector3(1f, 0f, worldDepth));
+            float worldPerPixel = Vector3.Distance(p0, p1);
+
+            return pixels * worldPerPixel;
+        }
+
+        private float GetScreenWorldDiagonal()
+        {
+            float worldDepth = Mathf.Abs(mainCam.transform.position.z);
+            Vector3 minWorld = mainCam.ViewportToWorldPoint(new Vector3(0f, 0f, worldDepth));
+            Vector3 maxWorld = mainCam.ViewportToWorldPoint(new Vector3(1f, 1f, worldDepth));
+            return Vector2.Distance(new Vector2(minWorld.x, minWorld.y), new Vector2(maxWorld.x, maxWorld.y));
         }
 
         private IEnumerator AnimateSuccessfulSwipe(LeafState state, Vector2 direction)
@@ -352,7 +349,7 @@ namespace YouHaveToLeaf.Gameplay.Interaction
 
             state.IsInSuccessAnimation = true;
 
-            float glideDistance = screenWorldDiagonal * Mathf.Max(1f, successGlideDistanceMultiplier);
+            float glideDistance = GetScreenWorldDiagonal() * Mathf.Max(1f, successGlideDistanceMultiplier);
             Vector3 fromOffset = visualController.GetLeafFeedbackOffset(leaf);
             Vector3 toOffset = fromOffset + (Vector3)direction.normalized * glideDistance;
             toOffset.z = 0f;

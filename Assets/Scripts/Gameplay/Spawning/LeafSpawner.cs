@@ -151,14 +151,8 @@ namespace YouHaveToLeaf.Gameplay.Spawning
                     continue;
                 }
 
-                if (string.IsNullOrEmpty(t.name))
-                {
-                    continue;
-                }
-
-                bool matches = (isLadybugLeaf && t.name.IndexOf("lady", System.StringComparison.OrdinalIgnoreCase) >= 0) ||
-                               (isBeeLeaf && t.name.IndexOf("bee", System.StringComparison.OrdinalIgnoreCase) >= 0);
-                if (matches)
+                string tn = t.name != null ? t.name.ToLower() : string.Empty;
+                if ((isLadybugLeaf && tn.Contains("lady")) || (isBeeLeaf && tn.Contains("bee")))
                 {
                     state.InsectTransform = t;
                     state.InsectRenderer = t.GetComponent<SpriteRenderer>();
