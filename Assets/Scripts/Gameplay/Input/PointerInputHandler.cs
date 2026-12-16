@@ -15,6 +15,7 @@ namespace YouHaveToLeaf.Gameplay.Input
         private const int MousePointerId = -1;
 
         private readonly Dictionary<int, Vector2> lastTouchPositions = new();
+        private readonly Action<Vector2> onPointerDown;
         private readonly Action<Vector2> onPointerDownOrMove;
         private readonly Action<Vector2, Vector2> onPointerSlide;
         private readonly Action onPointerReleased;
@@ -22,11 +23,13 @@ namespace YouHaveToLeaf.Gameplay.Input
         public PointerInputHandler(
             Action<Vector2> onPointerDownOrMove,
             Action<Vector2, Vector2> onPointerSlide,
-            Action onPointerReleased)
+            Action onPointerReleased,
+            Action<Vector2> onPointerDown = null)
         {
             this.onPointerDownOrMove = onPointerDownOrMove;
             this.onPointerSlide = onPointerSlide;
             this.onPointerReleased = onPointerReleased;
+            this.onPointerDown = onPointerDown;
         }
 
         public void ProcessInput()
@@ -45,6 +48,7 @@ namespace YouHaveToLeaf.Gameplay.Input
                 if (touch.phase == UnityEngine.TouchPhase.Began)
                 {
                     lastTouchPositions[fingerId] = touch.position;
+                    onPointerDown?.Invoke(touch.position);
                     onPointerDownOrMove?.Invoke(touch.position);
                     continue;
                 }
@@ -80,6 +84,7 @@ namespace YouHaveToLeaf.Gameplay.Input
             if (mouseDown)
             {
                 lastTouchPositions[MousePointerId] = mousePos;
+                onPointerDown?.Invoke(mousePos);
                 onPointerDownOrMove?.Invoke(mousePos);
             }
 

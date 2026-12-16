@@ -99,7 +99,9 @@ namespace YouHaveToLeaf.Gameplay.Interaction
                 return;
             }
 
-            if (state.IsInSuccessAnimation || state.IsBee)
+            if (state.IsInSuccessAnimation ||
+                state.IsInInsectDeparture ||
+                (state.ActiveInsect != InsectType.None && !state.RequiresRubbing))
             {
                 return;
             }

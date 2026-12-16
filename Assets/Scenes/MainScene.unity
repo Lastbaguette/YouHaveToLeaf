@@ -490,6 +490,9 @@ MonoBehaviour:
   leafPrefab: {fileID: 612383536976692005, guid: c8766846889e8624a8b31cae199bada5, type: 3}
   leafWithLadybugPrefab: {fileID: 7342969592870415060, guid: b2105134c920ea04e848dba992bc4437, type: 3}
   leafWithBeePrefab: {fileID: 528847960983857244, guid: a4e12d72e9843c047ad2911578bfc87a, type: 3}
+  leafWithScarabPrefab: {fileID: 7342969592870415101, guid: a1b2c3d4e5f64789a0b1c2d3e4f50001, type: 3}
+  leafWithPapillonPrefab: {fileID: 7342969592870415201, guid: a1b2c3d4e5f64789a0b1c2d3e4f50002, type: 3}
+  leafWithCafardPrefab: {fileID: 7342969592870415301, guid: a1b2c3d4e5f64789a0b1c2d3e4f50003, type: 3}
   leavesPerPoint: 1
   viewportPadding: 0.06
   spawnJitter: 0.25
@@ -521,6 +524,10 @@ MonoBehaviour:
   insectSlideOffDuration: 0.7
   insectSlideOffDistanceMultiplier: 0.5
   insectInteractionUnlockDelay: 0.1
+  scarabRequiredTaps: 5
+  papillonShakeThreshold: 1.2
+  papillonRequiredShakeEnergy: 2.4
+  cafardScreamThreshold: 0.2
   showCompletionTimer: 0
   completionTimerLabel: Temps
   completionTimerScreenPosition: {x: 20, y: 20}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using YouHaveToLeaf.Gameplay.Leaves;
 
@@ -32,6 +33,9 @@ namespace YouHaveToLeaf.Gameplay.Spawning
         private readonly GameObject leafPrefab;
         private readonly GameObject leafWithLadybugPrefab;
         private readonly GameObject leafWithBeePrefab;
+        private readonly GameObject leafWithScarabPrefab;
+        private readonly GameObject leafWithPapillonPrefab;
+        private readonly GameObject leafWithCafardPrefab;
         private readonly int leavesPerPoint;
         private readonly float viewportPadding;
         private readonly float spawnJitter;
@@ -44,6 +48,9 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             GameObject leafPrefab,
             GameObject leafWithLadybugPrefab,
             GameObject leafWithBeePrefab,
+            GameObject leafWithScarabPrefab,
+            GameObject leafWithPapillonPrefab,
+            GameObject leafWithCafardPrefab,
             int leavesPerPoint,
             float viewportPadding,
             float spawnJitter,
@@ -55,6 +62,9 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             this.leafPrefab = leafPrefab;
             this.leafWithLadybugPrefab = leafWithLadybugPrefab;
             this.leafWithBeePrefab = leafWithBeePrefab;
+            this.leafWithScarabPrefab = leafWithScarabPrefab;
+            this.leafWithPapillonPrefab = leafWithPapillonPrefab;
+            this.leafWithCafardPrefab = leafWithCafardPrefab;
             this.leavesPerPoint = leavesPerPoint;
             this.viewportPadding = viewportPadding;
             this.spawnJitter = spawnJitter;
@@ -71,12 +81,7 @@ namespace YouHaveToLeaf.Gameplay.Spawning
 
             int perPoint = Mathf.Max(1, leavesPerPoint);
             int totalLeavesToSpawn = EdgeViewportPoints.Length * perPoint;
-            int ladybugLeafIndex = leafWithLadybugPrefab != null && totalLeavesToSpawn > 0
-                ? InsectRandom.Next(totalLeavesToSpawn)
-                : -1;
-            int beeLeafIndex = leafWithBeePrefab != null && totalLeavesToSpawn > 0
-                ? GetRandomLeafIndexExcluding(totalLeavesToSpawn, ladybugLeafIndex)
-                : -1;
+            Dictionary<int, (InsectType type, GameObject prefab)> insectAssignments = BuildInsectAssignments(totalLeavesToSpawn);
             int spawnIndex = 0;
 
             for (int i = 0; i < EdgeViewportPoints.Length; i++)
@@ -96,22 +101,22 @@ namespace YouHaveToLeaf.Gameplay.Spawning
                         ? Quaternion.FromToRotation(Vector3.up, toCenter.normalized)
                         : Quaternion.identity;
 
-                    bool isLadybugLeaf = spawnIndex == ladybugLeafIndex;
-                    bool isBeeLeaf = spawnIndex == beeLeafIndex;
-                    GameObject selectedPrefab = isLadybugLeaf && leafWithLadybugPrefab != null
-                        ? leafWithLadybugPrefab
-                        : isBeeLeaf && leafWithBeePrefab != null
-                            ? leafWithBeePrefab
-                            : leafPrefab;
+                    InsectType insectType = InsectType.None;
+                    GameObject selectedPrefab = leafPrefab;
+                    if (insectAssignments.TryGetValue(spawnIndex, out var assigned))
+                    {
+                        insectType = assigned.type;
+                        selectedPrefab = assigned.prefab;
+                    }
 
                     GameObject leaf = Object.Instantiate(selectedPrefab, spawnPosition, rotation);
-                    LeafState state = new LeafState(leaf, spawnPosition, isLadybugLeaf, isBeeLeaf);
-                    if (isBeeLeaf)
+                    LeafState state = new LeafState(leaf, spawnPosition, insectType);
+                    if (insectType == InsectType.Bee)
                     {
                         state.BeeLastTouchTime = Time.time;
                     }
 
-                    AssignInsectReferences(state, isLadybugLeaf, isBeeLeaf);
+                    AssignInsectReferences(state, insectType);
                     registry.Register(state);
                     ApplyLeafSpawnTuning(leaf);
 
@@ -122,6 +127,46 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             registry.SortScratchOrderByHeight();
             registry.UpdateCurrentActiveLeaf();
             visualController.RefreshLeafVisualStates();
+        }
+
+        private Dictionary<int, (InsectType type, GameObject prefab)> BuildInsectAssignments(int totalLeaves)
+        {
+            var assignments = new Dictionary<int, (InsectType, GameObject)>();
+            if (totalLeaves <= 0)
+            {
+                return assignments;
+            }
+
+            var availableIndices = new List<int>(totalLeaves);
+            for (int i = 0; i < totalLeaves; i++)
+            {
+                availableIndices.Add(i);
+            }
+
+            TryAssignRandomInsect(assignments, availableIndices, InsectType.Ladybug, leafWithLadybugPrefab);
+            TryAssignRandomInsect(assignments, availableIndices, InsectType.Bee, leafWithBeePrefab);
+            TryAssignRandomInsect(assignments, availableIndices, InsectType.Scarab, leafWithScarabPrefab);
+            TryAssignRandomInsect(assignments, availableIndices, InsectType.Papillon, leafWithPapillonPrefab);
+            TryAssignRandomInsect(assignments, availableIndices, InsectType.Cafard, leafWithCafardPrefab);
+
+            return assignments;
+        }
+
+        private static void TryAssignRandomInsect(
+            Dictionary<int, (InsectType, GameObject)> assignments,
+            List<int> availableIndices,
+            InsectType type,
+            GameObject prefab)
+        {
+            if (prefab == null || availableIndices.Count == 0)
+            {
+                return;
+            }
+
+            int pickPos = InsectRandom.Next(availableIndices.Count);
+            int leafIndex = availableIndices[pickPos];
+            availableIndices.RemoveAt(pickPos);
+            assignments[leafIndex] = (type, prefab);
         }
 
         private void ApplyLeafSpawnTuning(GameObject leaf)
@@ -137,12 +182,22 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             visualController.ApplyLeafOrientationOffset(leaf);
         }
 
-        private static void AssignInsectReferences(LeafState state, bool isLadybugLeaf, bool isBeeLeaf)
+        private static void AssignInsectReferences(LeafState state, InsectType insectType)
         {
-            if (!isLadybugLeaf && !isBeeLeaf)
+            if (insectType == InsectType.None)
             {
                 return;
             }
+
+            string keyword = insectType switch
+            {
+                InsectType.Ladybug => "lady",
+                InsectType.Bee => "bee",
+                InsectType.Scarab => "scarab",
+                InsectType.Papillon => "papillon",
+                InsectType.Cafard => "cafard",
+                _ => string.Empty
+            };
 
             foreach (Transform t in state.GameObject.GetComponentsInChildren<Transform>(true))
             {
@@ -152,7 +207,7 @@ namespace YouHaveToLeaf.Gameplay.Spawning
                 }
 
                 string tn = t.name != null ? t.name.ToLower() : string.Empty;
-                if ((isLadybugLeaf && tn.Contains("lady")) || (isBeeLeaf && tn.Contains("bee")))
+                if (!string.IsNullOrEmpty(keyword) && tn.Contains(keyword))
                 {
                     state.InsectTransform = t;
                     state.InsectRenderer = t.GetComponent<SpriteRenderer>();
@@ -167,27 +222,6 @@ namespace YouHaveToLeaf.Gameplay.Spawning
                 Mathf.Clamp(point.x, viewportPadding, 1f - viewportPadding),
                 Mathf.Clamp(point.y, viewportPadding, 1f - viewportPadding)
             );
-        }
-
-        private static int GetRandomLeafIndexExcluding(int totalLeaves, int excludedIndex)
-        {
-            if (totalLeaves <= 0)
-            {
-                return -1;
-            }
-
-            if (excludedIndex < 0 || excludedIndex >= totalLeaves)
-            {
-                return InsectRandom.Next(totalLeaves);
-            }
-
-            if (totalLeaves == 1)
-            {
-                return 0;
-            }
-
-            int randomIndex = InsectRandom.Next(totalLeaves - 1);
-            return randomIndex >= excludedIndex ? randomIndex + 1 : randomIndex;
         }
     }
 }

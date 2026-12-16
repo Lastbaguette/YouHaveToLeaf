@@ -16,6 +16,9 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private GameObject leafPrefab;
     [SerializeField] private GameObject leafWithLadybugPrefab;
     [SerializeField] private GameObject leafWithBeePrefab;
+    [SerializeField] private GameObject leafWithScarabPrefab;
+    [SerializeField] private GameObject leafWithPapillonPrefab;
+    [SerializeField] private GameObject leafWithCafardPrefab;
     [SerializeField] private int leavesPerPoint = 1;
     [SerializeField] private float viewportPadding = 0.06f;
     [SerializeField] private float spawnJitter = 0.25f;
@@ -52,6 +55,10 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private float insectSlideOffDuration = 0.28f;
     [SerializeField] private float insectSlideOffDistanceMultiplier = 1.2f;
     [SerializeField] private float insectInteractionUnlockDelay = 0.25f;
+    [SerializeField] private int scarabRequiredTaps = 5;
+    [SerializeField] private float papillonShakeThreshold = 1.2f;
+    [SerializeField] private float papillonRequiredShakeEnergy = 2.4f;
+    [SerializeField, Range(0.01f, 1f)] private float cafardScreamThreshold = 0.2f;
 
     [Header("End of Run UI")]
     [SerializeField] private float endRunPanelDelay = 1.5f;
@@ -77,6 +84,7 @@ public class GameplayLoop : MonoBehaviour
     private LeafSpawner spawner;
     private LeafInteractionController interactionController;
     private BeeBehaviorController beeController;
+    private SpecialInsectBehaviorController specialInsectController;
     private PointerInputHandler inputHandler;
     private EndRunController endRunController;
 
@@ -121,6 +129,9 @@ public class GameplayLoop : MonoBehaviour
             leafPrefab,
             leafWithLadybugPrefab,
             leafWithBeePrefab,
+            leafWithScarabPrefab,
+            leafWithPapillonPrefab,
+            leafWithCafardPrefab,
             leavesPerPoint,
             viewportPadding,
             spawnJitter,
@@ -159,10 +170,21 @@ public class GameplayLoop : MonoBehaviour
             damageVignette,
             beeIdleConversionDelay);
 
+        specialInsectController = new SpecialInsectBehaviorController(
+            this,
+            leafRegistry,
+            visualController,
+            interactionController,
+            scarabRequiredTaps,
+            papillonShakeThreshold,
+            papillonRequiredShakeEnergy,
+            cafardScreamThreshold);
+
         inputHandler = new PointerInputHandler(
             onPointerDownOrMove: beeController.RegisterBeeLeafTouch,
             onPointerSlide: interactionController.TrySlideOnActiveLeaf,
-            onPointerReleased: () => visualController.ResetLeafFeedbackOffset(leafRegistry.CurrentActiveLeaf));
+            onPointerReleased: () => visualController.ResetLeafFeedbackOffset(leafRegistry.CurrentActiveLeaf),
+            onPointerDown: specialInsectController.RegisterTap);
 
         spawner.SpawnLeavesOnScreenEdges();
     }
@@ -176,6 +198,12 @@ public class GameplayLoop : MonoBehaviour
 
         inputHandler.ProcessInput();
         beeController.UpdateBeeLeafTimers();
+        specialInsectController.Update();
+    }
+
+    private void OnDestroy()
+    {
+        specialInsectController?.Dispose();
     }
 
     private void HandleAllLeavesCleared()
