@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
+  m_Name: Bee
+  m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
+  titre: Bee
+  description: "Lively and tireless, the bee slices through the air of floral tunnels
+    with surgical precision. Capable of beating up to two hundred times per second,
+    its four wings provide ideal hovering flight to dodge obstacles, while its stinger
+    serves as an ultimate defensive weapon. \nIn nature, it communicates with its
+    hive through intricate dances to pinpoint flower locations and plays a vital
+    role in pollination. Able to recognize human faces and navigate by the sun, this
+    tireless worker transforms harvested nectar into honey."
+  image: {fileID: -4542269771894576189, guid: 99cd98bb03d5fb443a426e60c8768099, type: 3}

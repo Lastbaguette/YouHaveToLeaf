@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace YouHaveToLeaf.Gameplay.UI
         private readonly TMP_Text runTimeDisplayText;
         private readonly TMP_Text rankDisplayText;
         private readonly LeaderboardUIManager leaderboardUIManager;
+        private readonly Action onEndRunPanelShown;
 
         private float completionTime;
         private LeaderboardEntry currentRunEntry;
@@ -36,7 +38,8 @@ namespace YouHaveToLeaf.Gameplay.UI
             TMP_InputField nameInputField,
             TMP_Text runTimeDisplayText,
             TMP_Text rankDisplayText,
-            LeaderboardUIManager leaderboardUIManager)
+            LeaderboardUIManager leaderboardUIManager,
+            Action onEndRunPanelShown)
         {
             this.coroutineRunner = coroutineRunner;
             this.endRunPanelDelay = endRunPanelDelay;
@@ -49,6 +52,7 @@ namespace YouHaveToLeaf.Gameplay.UI
             this.runTimeDisplayText = runTimeDisplayText;
             this.rankDisplayText = rankDisplayText;
             this.leaderboardUIManager = leaderboardUIManager;
+            this.onEndRunPanelShown = onEndRunPanelShown;
         }
 
         public void BeginEndRunSequence(float runCompletionTime)
@@ -119,6 +123,7 @@ namespace YouHaveToLeaf.Gameplay.UI
             }
 
             endRunPanel.SetActive(true);
+            onEndRunPanelShown?.Invoke();
 
             if (nameEntrySection != null) nameEntrySection.SetActive(true);
             if (leaderboardSection != null) leaderboardSection.SetActive(false);
