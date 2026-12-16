@@ -651,6 +651,8 @@ MonoBehaviour:
   leafWithScarabPrefab: {fileID: 7342969592870415101, guid: a1b2c3d4e5f64789a0b1c2d3e4f50001, type: 3}
   leafWithPapillonPrefab: {fileID: 7342969592870415201, guid: a1b2c3d4e5f64789a0b1c2d3e4f50002, type: 3}
   leafWithCafardPrefab: {fileID: 7342969592870415301, guid: a1b2c3d4e5f64789a0b1c2d3e4f50003, type: 3}
+  leafWithChenillePrefab: {fileID: 7342969592870415401, guid: a1b2c3d4e5f64789a0b1c2d3e4f50004, type: 3}
+  leafWithSauterellePrefab: {fileID: 7342969592870415501, guid: a1b2c3d4e5f64789a0b1c2d3e4f50005, type: 3}
   leavesPerPoint: 1
   viewportPadding: 0.06
   spawnJitter: 0.25
@@ -685,6 +687,8 @@ MonoBehaviour:
   papillonShakeThreshold: 1.2
   papillonRequiredShakeEnergy: 2.4
   cafardScreamThreshold: 0.2
+  chenilleHoldDuration: 1
+  sauterelleRequiredPinchPixels: 80
   endRunPanelDelay: 1.5
   celebrationPanel: {fileID: 1658651206}
   confettiSystem: {fileID: 1719517586}

@@ -36,6 +36,8 @@ namespace YouHaveToLeaf.Gameplay.Spawning
         private readonly GameObject leafWithScarabPrefab;
         private readonly GameObject leafWithPapillonPrefab;
         private readonly GameObject leafWithCafardPrefab;
+        private readonly GameObject leafWithChenillePrefab;
+        private readonly GameObject leafWithSauterellePrefab;
         private readonly int leavesPerPoint;
         private readonly float viewportPadding;
         private readonly float spawnJitter;
@@ -51,6 +53,8 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             GameObject leafWithScarabPrefab,
             GameObject leafWithPapillonPrefab,
             GameObject leafWithCafardPrefab,
+            GameObject leafWithChenillePrefab,
+            GameObject leafWithSauterellePrefab,
             int leavesPerPoint,
             float viewportPadding,
             float spawnJitter,
@@ -65,6 +69,8 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             this.leafWithScarabPrefab = leafWithScarabPrefab;
             this.leafWithPapillonPrefab = leafWithPapillonPrefab;
             this.leafWithCafardPrefab = leafWithCafardPrefab;
+            this.leafWithChenillePrefab = leafWithChenillePrefab;
+            this.leafWithSauterellePrefab = leafWithSauterellePrefab;
             this.leavesPerPoint = leavesPerPoint;
             this.viewportPadding = viewportPadding;
             this.spawnJitter = spawnJitter;
@@ -143,11 +149,21 @@ namespace YouHaveToLeaf.Gameplay.Spawning
                 availableIndices.Add(i);
             }
 
-            TryAssignRandomInsect(assignments, availableIndices, InsectType.Ladybug, leafWithLadybugPrefab);
-            TryAssignRandomInsect(assignments, availableIndices, InsectType.Bee, leafWithBeePrefab);
-            TryAssignRandomInsect(assignments, availableIndices, InsectType.Scarab, leafWithScarabPrefab);
-            TryAssignRandomInsect(assignments, availableIndices, InsectType.Papillon, leafWithPapillonPrefab);
-            TryAssignRandomInsect(assignments, availableIndices, InsectType.Cafard, leafWithCafardPrefab);
+            var insectPrefabs = new (InsectType type, GameObject prefab)[]
+            {
+                (InsectType.Ladybug, leafWithLadybugPrefab),
+                (InsectType.Bee, leafWithBeePrefab),
+                (InsectType.Scarab, leafWithScarabPrefab),
+                (InsectType.Papillon, leafWithPapillonPrefab),
+                (InsectType.Cafard, leafWithCafardPrefab),
+                (InsectType.Chenille, leafWithChenillePrefab),
+                (InsectType.Sauterelle, leafWithSauterellePrefab)
+            };
+
+            for (int i = 0; i < insectPrefabs.Length; i++)
+            {
+                TryAssignRandomInsect(assignments, availableIndices, insectPrefabs[i].type, insectPrefabs[i].prefab);
+            }
 
             return assignments;
         }
@@ -196,6 +212,8 @@ namespace YouHaveToLeaf.Gameplay.Spawning
                 InsectType.Scarab => "scarab",
                 InsectType.Papillon => "papillon",
                 InsectType.Cafard => "cafard",
+                InsectType.Chenille => "chenille",
+                InsectType.Sauterelle => "sauterelle",
                 _ => string.Empty
             };
 

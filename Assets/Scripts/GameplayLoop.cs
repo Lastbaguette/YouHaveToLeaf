@@ -19,6 +19,8 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private GameObject leafWithScarabPrefab;
     [SerializeField] private GameObject leafWithPapillonPrefab;
     [SerializeField] private GameObject leafWithCafardPrefab;
+    [SerializeField] private GameObject leafWithChenillePrefab;
+    [SerializeField] private GameObject leafWithSauterellePrefab;
     [SerializeField] private int leavesPerPoint = 1;
     [SerializeField] private float viewportPadding = 0.06f;
     [SerializeField] private float spawnJitter = 0.25f;
@@ -59,6 +61,8 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private float papillonShakeThreshold = 1.2f;
     [SerializeField] private float papillonRequiredShakeEnergy = 2.4f;
     [SerializeField, Range(0.01f, 1f)] private float cafardScreamThreshold = 0.2f;
+    [SerializeField] private float chenilleHoldDuration = 1.0f;
+    [SerializeField] private float sauterelleRequiredPinchPixels = 80f;
 
     [Header("End of Run UI")]
     [SerializeField] private float endRunPanelDelay = 1.5f;
@@ -136,6 +140,8 @@ public class GameplayLoop : MonoBehaviour
             leafWithScarabPrefab,
             leafWithPapillonPrefab,
             leafWithCafardPrefab,
+            leafWithChenillePrefab,
+            leafWithSauterellePrefab,
             leavesPerPoint,
             viewportPadding,
             spawnJitter,
@@ -182,7 +188,9 @@ public class GameplayLoop : MonoBehaviour
             scarabRequiredTaps,
             papillonShakeThreshold,
             papillonRequiredShakeEnergy,
-            cafardScreamThreshold);
+            cafardScreamThreshold,
+            chenilleHoldDuration,
+            sauterelleRequiredPinchPixels);
 
         inputHandler = new PointerInputHandler(
             onPointerDownOrMove: beeController.RegisterBeeLeafTouch,

@@ -13,7 +13,9 @@ namespace YouHaveToLeaf.Gameplay.Leaves
         Bee,
         Scarab,
         Papillon,
-        Cafard
+        Cafard,
+        Chenille,
+        Sauterelle
     }
 
     /// <summary>
