@@ -74,6 +74,8 @@ public class GameplayLoop : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private DamageVignette damageVignette;
+    [SerializeField] private GameObject player1Icon;
+    [SerializeField] private GameObject botIcon;
 
     private Camera mainCam;
     private float runStartTime;
@@ -87,6 +89,7 @@ public class GameplayLoop : MonoBehaviour
     private SpecialInsectBehaviorController specialInsectController;
     private PointerInputHandler inputHandler;
     private EndRunController endRunController;
+    private TrackBarManager trackBarManager;
 
     private void Start()
     {
@@ -105,7 +108,8 @@ public class GameplayLoop : MonoBehaviour
             nameInputField,
             runTimeDisplayText,
             rankDisplayText,
-            leaderboardUIManager);
+            leaderboardUIManager,
+            () => trackBarManager?.Hide());
 
         if (mainCam == null || leafPrefab == null)
         {
@@ -187,10 +191,19 @@ public class GameplayLoop : MonoBehaviour
             onPointerDown: specialInsectController.RegisterTap);
 
         spawner.SpawnLeavesOnScreenEdges();
+        trackBarManager = new TrackBarManager(
+            leafRegistry,
+            player1Icon,
+            botIcon,
+            beeIdleConversionDelay,
+            insectSlideOffDuration);
+        trackBarManager.Start();
     }
 
     private void Update()
     {
+        trackBarManager?.Update();
+
         if (mainCam == null || isRunCompleted || inputHandler == null)
         {
             return;
