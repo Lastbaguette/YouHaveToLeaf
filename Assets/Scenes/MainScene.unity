@@ -653,6 +653,13 @@ MonoBehaviour:
   leafWithCafardPrefab: {fileID: 7342969592870415301, guid: a1b2c3d4e5f64789a0b1c2d3e4f50003, type: 3}
   leafWithChenillePrefab: {fileID: 7342969592870415401, guid: a1b2c3d4e5f64789a0b1c2d3e4f50004, type: 3}
   leafWithSauterellePrefab: {fileID: 7342969592870415501, guid: a1b2c3d4e5f64789a0b1c2d3e4f50005, type: 3}
+  enableLadybug: 1
+  enableBee: 1
+  enableScarab: 1
+  enablePapillon: 1
+  enableCafard: 1
+  enableChenille: 1
+  enableSauterelle: 1
   leavesPerPoint: 1
   viewportPadding: 0.06
   spawnJitter: 0.25

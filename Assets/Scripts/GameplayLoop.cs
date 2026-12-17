@@ -21,6 +21,15 @@ public class GameplayLoop : MonoBehaviour
     [SerializeField] private GameObject leafWithCafardPrefab;
     [SerializeField] private GameObject leafWithChenillePrefab;
     [SerializeField] private GameObject leafWithSauterellePrefab;
+
+    [Header("Insectes de la run")]
+    [SerializeField] private bool enableLadybug = true;
+    [SerializeField] private bool enableBee = true;
+    [SerializeField] private bool enableScarab = true;
+    [SerializeField] private bool enablePapillon = true;
+    [SerializeField] private bool enableCafard = true;
+    [SerializeField] private bool enableChenille = true;
+    [SerializeField] private bool enableSauterelle = true;
     [SerializeField] private int leavesPerPoint = 1;
     [SerializeField] private float viewportPadding = 0.06f;
     [SerializeField] private float spawnJitter = 0.25f;
@@ -142,6 +151,7 @@ public class GameplayLoop : MonoBehaviour
             leafWithCafardPrefab,
             leafWithChenillePrefab,
             leafWithSauterellePrefab,
+            IsInsectEnabled,
             leavesPerPoint,
             viewportPadding,
             spawnJitter,
@@ -220,6 +230,23 @@ public class GameplayLoop : MonoBehaviour
         inputHandler.ProcessInput();
         beeController.UpdateBeeLeafTimers();
         specialInsectController.Update();
+    }
+
+    private bool IsInsectEnabled(InsectType type)
+    {
+        bool inspectorDefault = type switch
+        {
+            InsectType.Ladybug => enableLadybug,
+            InsectType.Bee => enableBee,
+            InsectType.Scarab => enableScarab,
+            InsectType.Papillon => enablePapillon,
+            InsectType.Cafard => enableCafard,
+            InsectType.Chenille => enableChenille,
+            InsectType.Sauterelle => enableSauterelle,
+            _ => false
+        };
+
+        return RunInsectSelection.IsEnabled(type, inspectorDefault);
     }
 
     private void OnDestroy()

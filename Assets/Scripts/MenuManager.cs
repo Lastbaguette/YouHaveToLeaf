@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using YouHaveToLeaf.Gameplay.UI;
 
 public class MenuManager : MonoBehaviour
 {
@@ -24,6 +25,13 @@ public class MenuManager : MonoBehaviour
             _leaderboardUIManager = leaderboardPanel.GetComponent<LeaderboardUIManager>();
             leaderboardPanel.SetActive(false);
         }
+
+        RunInsectSelectorUI selector = GetComponent<RunInsectSelectorUI>();
+        if (selector == null)
+        {
+            selector = gameObject.AddComponent<RunInsectSelectorUI>();
+        }
+        selector.BuildIfNeeded();
     }
 
 

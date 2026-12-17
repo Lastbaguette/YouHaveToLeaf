@@ -38,6 +38,7 @@ namespace YouHaveToLeaf.Gameplay.Spawning
         private readonly GameObject leafWithCafardPrefab;
         private readonly GameObject leafWithChenillePrefab;
         private readonly GameObject leafWithSauterellePrefab;
+        private readonly System.Func<InsectType, bool> isInsectEnabled;
         private readonly int leavesPerPoint;
         private readonly float viewportPadding;
         private readonly float spawnJitter;
@@ -55,6 +56,7 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             GameObject leafWithCafardPrefab,
             GameObject leafWithChenillePrefab,
             GameObject leafWithSauterellePrefab,
+            System.Func<InsectType, bool> isInsectEnabled,
             int leavesPerPoint,
             float viewportPadding,
             float spawnJitter,
@@ -71,6 +73,7 @@ namespace YouHaveToLeaf.Gameplay.Spawning
             this.leafWithCafardPrefab = leafWithCafardPrefab;
             this.leafWithChenillePrefab = leafWithChenillePrefab;
             this.leafWithSauterellePrefab = leafWithSauterellePrefab;
+            this.isInsectEnabled = isInsectEnabled;
             this.leavesPerPoint = leavesPerPoint;
             this.viewportPadding = viewportPadding;
             this.spawnJitter = spawnJitter;
@@ -162,6 +165,11 @@ namespace YouHaveToLeaf.Gameplay.Spawning
 
             for (int i = 0; i < insectPrefabs.Length; i++)
             {
+                if (isInsectEnabled != null && !isInsectEnabled(insectPrefabs[i].type))
+                {
+                    continue;
+                }
+
                 TryAssignRandomInsect(assignments, availableIndices, insectPrefabs[i].type, insectPrefabs[i].prefab);
             }
 
