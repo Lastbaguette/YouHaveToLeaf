@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
+  m_Name: Sauterelle
+  m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
+  titre: Sauterelle
+  description: "Explosive et agile, la sauterelle bondit par-dessus les pi\xE8ges
+    du tunnel champ\xEAtre \xE0 un rythme effr\xE9n\xE9. Ses pattes arri\xE8re surpuissantes
+    la propulsent vers les hauteurs pour franchir d'un seul saut de larges gouffres
+    et retomber avec une pr\xE9cision sans faille. \nDans la nature, elle est capable
+    de sauter jusqu'\xE0 vingt fois la longueur de son corps en stockant de l'\xE9nergie
+    \xE9lastique comme une v\xE9ritable catapulte. V\xE9ritable musicienne des pr\xE9s,
+    elle frotte ses ailes ou ses pattes pour striduler et poss\xE8de des organes
+    auditifs \xE9tonnamment plac\xE9s sur son abdomen."
+  tip: Pince la pour la faire partir.
+  image: {fileID: -8474477675629634713, guid: 1089784b8bb071f4c8d171afaec44a4f, type: 3}

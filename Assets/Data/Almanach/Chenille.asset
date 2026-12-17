@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
+  m_Name: Chenille
+  m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
+  titre: Chenille
+  description: "Souple et tenace, la chenille ondule \xE0 travers les tunnels et
+    les couloirs v\xE9g\xE9taux avec une adh\xE9rence surprenante. Son corps annel\xE9
+    lui permet de s'\xE9tirer et de se contracter pour franchir les pentes abruptes
+    et se coller aux parois glissantes sans jamais d\xE9crocher. \nDans la nature,
+    elle poss\xE8de des fausses pattes munies de minuscules crochets qui agrippent
+    les feuilles et peut tisser un fil de soie pour se suspendre ou se mettre \xE0
+    l'abri. V\xE9ritable machine \xE0 manger taill\xE9e pour la croissance, elle
+    consomme des quantit\xE9s impressionnantes de feuillage avant sa m\xE9tamorphose."
+  tip: "Laisse appuy\xE9 sur elle et elle s'enfuira !"
+  image: {fileID: -3276803801564137968, guid: 405492a4ef3834549ae7357435707b3a, type: 3}

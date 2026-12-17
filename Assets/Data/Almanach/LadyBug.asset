@@ -12,13 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
   m_Name: LadyBug
   m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
-  titre: Ladybug
-  description: Agile and lively, the ladybug darts through tunnels and tall grass.
-    Its elytra form a protective shell that absorbs impacts and snaps open to grant
-    a brief aerial boost. In nature, these hardened wings conceal delicate membranous
-    wings for flight, while its bright colors warn predators of the toxic fluid it
-    can secrete when threatened. Contrary to popular belief, its spots don't indicate
-    its age but rather its species, and its voracious appetite for aphids makes it
-    a formidable garden predator.
-  tip: Rub it to shoo it away.
+  titre: Coccinelle
+  description: "Agile et vive, la coccinelle file \xE0 travers les galeries et les
+    hautes herbes. Ses \xE9lytres forment une carapace protectrice qui encaisse les
+    chocs et s'ouvre d'un coup sec pour lui donner une br\xE8ve acc\xE9l\xE9ration
+    a\xE9rienne. \nDans la nature, ces ailes durcies dissimulent de fines ailes membraneuses
+    pour le vol, tandis que ses couleurs vives avertissent les pr\xE9dateurs du liquide
+    toxique qu'elle peut s\xE9cr\xE9ter en cas de danger. Contrairement \xE0 une
+    id\xE9e re\xE7ue, ses points n'indiquent pas son \xE2ge mais son esp\xE8ce, et
+    son app\xE9tit vorace pour les pucerons en fait une redoutable pr\xE9datrice
+    des jardins."
+  tip: Frotte la pour la chasser.
   image: {fileID: 910756809407531773, guid: 664c959930e68a043bb55d5bc9d50f17, type: 3}

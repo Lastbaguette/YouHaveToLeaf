@@ -168,6 +168,10 @@ PrefabInstance:
       value: 80
       objectReference: {fileID: 0}
     - target: {fileID: 616700078778008244, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
+      propertyPath: m_text
+      value: Confirmer
+      objectReference: {fileID: 0}
+    - target: {fileID: 616700078778008244, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
       propertyPath: m_fontAsset
       value: 
       objectReference: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
@@ -218,6 +222,10 @@ PrefabInstance:
     - target: {fileID: 1971464369115466785, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
       propertyPath: m_hasFontAssetChanged
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2284316022704323729, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
+      propertyPath: m_text
+      value: Rejouer
       objectReference: {fileID: 0}
     - target: {fileID: 2284316022704323729, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
       propertyPath: m_fontAsset
@@ -416,6 +424,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5858526608062707009, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
+      propertyPath: m_text
+      value: Quitter
+      objectReference: {fileID: 0}
+    - target: {fileID: 5858526608062707009, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
       propertyPath: m_fontAsset
       value: 
       objectReference: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
@@ -434,6 +446,10 @@ PrefabInstance:
     - target: {fileID: 6395607412494959452, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: OnQuitGame
+      objectReference: {fileID: 0}
+    - target: {fileID: 7160982278340981087, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
+      propertyPath: m_text
+      value: 'Temps : 0.00s'
       objectReference: {fileID: 0}
     - target: {fileID: 7160982278340981087, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
       propertyPath: m_fontAsset
@@ -535,6 +551,10 @@ PrefabInstance:
       propertyPath: m_GlobalFontAsset
       value: 
       objectReference: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
+    - target: {fileID: 7836106795853108437, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
+      propertyPath: m_text
+      value: Entre ton nom !
+      objectReference: {fileID: 0}
     - target: {fileID: 7836106795853108437, guid: c714ffc5d1efb9c409767d4a5dc0c44f, type: 3}
       propertyPath: m_fontAsset
       value: 

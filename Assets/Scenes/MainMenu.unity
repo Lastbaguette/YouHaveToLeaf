@@ -321,7 +321,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: How to play
+  m_text: Comment jouer ?
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
   m_sharedMaterial: {fileID: 7402223371324455518, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
@@ -704,7 +704,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: -310}
-  m_SizeDelta: {x: 362.4, y: 74.28668}
+  m_SizeDelta: {x: 463, y: 74.28668}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &454752391
 MonoBehaviour:
@@ -1224,7 +1224,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Tips
+  m_text: Conseils
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
   m_sharedMaterial: {fileID: 7402223371324455518, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
@@ -1595,8 +1595,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Push aside the leaves that are blocking your path. \nChase the ladybirds
-    away , but don\u2019t touch the bees. They\u2019ll eventually fly off."
+  m_text: "Ecarte les <b>feuilles</b> qui te barrent le passage. Sur ta route tu
+    va rencontrer de nombreux <b>insectes</b> qui vivent dans ces feuillages. \nVa
+    visiter l'<B>encyclopedie</b> pour apprendre comment les faire fuire et en apprendre
+    plus sur eux !"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
   m_sharedMaterial: {fileID: 7402223371324455518, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
@@ -1661,7 +1663,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 0, y: 0, z: -248.84204, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -1887,8 +1889,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "If a bee stings you, you won\u2019t be able to move for a few moments.\nJust
-    wait for it to fly away. \nRub the ladybirds to shoo them away."
+  m_text: "Si une <b>abeille</b> te pique, tu ne pourras pas bouger pendant quelques
+    instants. Attends simplement qu'elle s'envole. \nFrotte les <b>coccinelles</b>
+    pour les chasser.\nSecoue ton appareil pour faire fuire les <b>papillons</b>.\nTapote
+    5 fois sur le <b>scarabee</b> et crie sur les <b>cafards</b>.\nLaisse appuy\xE9
+    sur la <b>chenille</b> et pince la sauterelle </b>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
   m_sharedMaterial: {fileID: 7402223371324455518, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
@@ -1953,7 +1958,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 0, y: 0, z: -275.50336, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -2271,6 +2276,11 @@ MonoBehaviour:
   pages:
   - {fileID: 11400000, guid: 1081499ee86264c47ae88250e4b4d5c0, type: 2}
   - {fileID: 11400000, guid: a8cd261ebc73f2d449e3352bb4e8d057, type: 2}
+  - {fileID: 11400000, guid: 80732367d57d7be4f9cb95ac9d6310b2, type: 2}
+  - {fileID: 11400000, guid: 55d3020425ee81b43be57d356c8a355f, type: 2}
+  - {fileID: 11400000, guid: 4c3c6a42d4a84ee49b992508217e3cfc, type: 2}
+  - {fileID: 11400000, guid: 1599b266db241ac4b84f3258f36ab634, type: 2}
+  - {fileID: 11400000, guid: 05803b93836166643a2859c0f6128780, type: 2}
   titre: {fileID: 1288294741}
   description: {fileID: 1688679095}
   tip: {fileID: 416901132}
@@ -2741,7 +2751,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Rules of the game
+  m_text: Regles du jeu
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}
   m_sharedMaterial: {fileID: 7402223371324455518, guid: 6bf4f1d9812d43649ae17cc3f4bdf768, type: 2}

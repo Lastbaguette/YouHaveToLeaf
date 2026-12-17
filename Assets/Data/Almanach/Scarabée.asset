@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
+  m_Name: "Scarab\xE9e"
+  m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
+  titre: Scarabee
+  description: "Robuste et implacable, le scarab\xE9e traverse les galeries en force
+    tel un v\xE9ritable b\xE9lier blind\xE9. Sa carapace \xE9paisse encaisse les
+    collisions frontales avec les d\xE9bris, tandis que ses cornes lui permettent
+    de d\xE9blayer le passage sans jamais ralentir. \nDans la nature, certaines esp\xE8ces
+    sont d'une force hercul\xE9enne, capables de soulever ou de tirer des centaines
+    de fois leur propre poids. V\xE9ritable recycleur de l'\xE9cosyst\xE8me, ce col\xE9opt\xE8re
+    s'oriente avec une pr\xE9cision remarquable gr\xE2ce \xE0 la lumi\xE8re polaris\xE9e
+    du soleil et m\xEAme \xE0 la Voie lact\xE9e."
+  tip: Tape 5 fois sur lui pour le faire fuire !
+  image: {fileID: -292082868439370595, guid: 8708fd59278e61741aaa49557a530dd5, type: 3}

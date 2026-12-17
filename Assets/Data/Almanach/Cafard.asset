@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
+  m_Name: Cafard
+  m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
+  titre: Cafard
+  description: "Increvable et filou, le cafard fonce dans les recoins sombres du
+    tunnel avec une agilit\xE9 d\xE9concertante. Son corps aplati lui permet de se
+    glisser sous les obstacles les plus bas, tandis que ses pattes \xE9pineuses lui
+    offrent une acc\xE9l\xE9ration fulgurante pour \xE9chapper aux dangers. \nDans
+    la nature, c'est un v\xE9ritable champion de la survie capable de courir sur
+    plusieurs m\xE8tres par seconde et de retenir sa respiration pendant des dizaines
+    de minutes. Dot\xE9 d'antennes ultra-sensibles pour se rep\xE9rer dans l'obscurit\xE9
+    totale, il peut m\xEAme survivre plusieurs jours sans sa t\xEAte."
+  tip: Crie pour le faire fuire !
+  image: {fileID: 8986031926554488833, guid: b266600792e7bb9479ac185a1f175c8d, type: 3}

@@ -29,6 +29,7 @@ public sealed class TrackBarManager
     private float botStepDuration;
     private float botStepElapsed;
     private float botWaitRemaining;
+    private bool botIsWaiting;
     private float botProgress;
     private int botCompletedSteps;
     private bool isHidden;
@@ -94,7 +95,7 @@ public sealed class TrackBarManager
             throw new InvalidOperationException("Impossible de démarrer la progression du bot sans feuille.");
         }
 
-        botStepDuration = UnityEngine.Random.Range(8, 12f) / totalLeafCount;
+        botStepDuration = UnityEngine.Random.Range(8f, 12f) / totalLeafCount;
         botWaitDurations = GetBotWaitDurations();
         Update();
     }
@@ -135,9 +136,15 @@ public sealed class TrackBarManager
             return;
         }
 
-        if (botWaitRemaining > 0f)
+        if (botIsWaiting)
         {
             botWaitRemaining -= Time.deltaTime;
+            if (botWaitRemaining <= 0f)
+            {
+                botIsWaiting = false;
+                CompleteBotStep();
+            }
+
             return;
         }
 
@@ -148,9 +155,20 @@ public sealed class TrackBarManager
         }
 
         botStepElapsed -= botStepDuration;
+        botWaitRemaining = botWaitDurations[botCompletedSteps];
+        if (botWaitRemaining > 0f)
+        {
+            botIsWaiting = true;
+            return;
+        }
+
+        CompleteBotStep();
+    }
+
+    private void CompleteBotStep()
+    {
         botCompletedSteps++;
         botProgress = (float)botCompletedSteps / totalLeafCount;
-        botWaitRemaining = botWaitDurations[botCompletedSteps - 1];
     }
 
     private float[] GetBotWaitDurations()
@@ -165,17 +183,37 @@ public sealed class TrackBarManager
                 continue;
             }
 
-            if (state.IsBee)
+            switch (state.ActiveInsect)
             {
-                waitDurations[i] = Mathf.Max(0.01f, beeIdleConversionDelay);
-                if (state.InsectTransform != null)
-                {
-                    waitDurations[i] += Mathf.Max(0.05f, insectSlideOffDuration) * 1.5f;
-                }
-            }
-            else if (state.RequiresRubbing)
-            {
-                waitDurations[i] = LadybugWaitDuration;
+                case InsectType.None:
+                    break;
+                case InsectType.Ladybug:
+                    waitDurations[i] = LadybugWaitDuration;
+                    break;
+                case InsectType.Bee:
+                    waitDurations[i] = Mathf.Max(0.01f, beeIdleConversionDelay);
+                    if (state.InsectTransform != null)
+                    {
+                        waitDurations[i] += Mathf.Max(0.05f, insectSlideOffDuration) * 1.5f;
+                    }
+                    break;
+                case InsectType.Scarab:
+                    waitDurations[i] = 1.5f;
+                    break;
+                case InsectType.Papillon:
+                    waitDurations[i] = 1.5f;
+                    break;
+                case InsectType.Cafard:
+                    waitDurations[i] = 1f;
+                    break;
+                case InsectType.Chenille:
+                    waitDurations[i] = 1.5f;
+                    break;
+                case InsectType.Sauterelle:
+                    waitDurations[i] = 1.5f;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(state.ActiveInsect), state.ActiveInsect, "Type d'insecte inconnu.");
             }
         }
 

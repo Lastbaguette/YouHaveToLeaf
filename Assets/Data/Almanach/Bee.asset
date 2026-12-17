@@ -12,12 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
   m_Name: Bee
   m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
-  titre: Bee
-  description: "Lively and tireless, the bee slices through the air of floral tunnels
-    with surgical precision. Capable of beating up to two hundred times per second,
-    its four wings provide ideal hovering flight to dodge obstacles, while its stinger
-    serves as an ultimate defensive weapon. \nIn nature, it communicates with its
-    hive through intricate dances to pinpoint flower locations and plays a vital
-    role in pollination. Able to recognize human faces and navigate by the sun, this
-    tireless worker transforms harvested nectar into honey."
+  titre: Abeille
+  description: "Vive et infatigable, l'abeille fend l'air des galeries fleuries avec
+    une pr\xE9cision chirurgicale. Capables de battre jusqu'\xE0 deux cents fois
+    par seconde, ses quatre ailes lui offrent un vol stationnaire id\xE9al pour esquiver
+    les obstacles, tandis que son dard lui sert d'arme de d\xE9fense ultime. \nDans
+    la nature, elle communique avec sa ruche par de v\xE9ritables danses pour indiquer
+    l'emplacement des fleurs et joue un r\xF4le vital dans la pollinisation. Capable
+    de reconna\xEEtre les visages humains et d'orienter son vol gr\xE2ce au soleil,
+    cette ouvri\xE8re infatigable transforme le nectar r\xE9colt\xE9 en miel."
+  tip: Attends simplement qu'elle s'envole
   image: {fileID: -4542269771894576189, guid: 99cd98bb03d5fb443a426e60c8768099, type: 3}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52fbeb0f00d5aa48aa11a003d5245f6, type: 3}
+  m_Name: Papillon
+  m_EditorClassIdentifier: Assembly-CSharp::AlmanachPage
+  titre: Papillon
+  description: "Gracieux et impr\xE9visible, le papillon plane \xE0 travers les courants
+    d'air du bocage avec une l\xE9g\xE8ret\xE9 redoutable. Ses grandes ailes color\xE9es
+    lui permettent d'encha\xEEner des changements de direction soudains pour esquiver
+    les ronces et les racines en plein vol. \nDans la nature, ces ailes sont recouvertes
+    de milliers d'\xE9cailles microscopiques qui cr\xE9ent des motifs \xE9blouissants
+    destin\xE9s \xE0 camoufler ou intimider ses pr\xE9dateurs. Muni d'une trompe
+    enroul\xE9e pour aspirer le nectar, il poss\xE8de m\xEAme la capacit\xE9 \xE9tonnante
+    de go\xFBter les fleurs gr\xE2ce \xE0 ses pattes."
+  tip: Secoue pour le voir s'envoler !
+  image: {fileID: 6153668275687268560, guid: 190c5dd267236d44f89cd8d41d52e435, type: 3}
