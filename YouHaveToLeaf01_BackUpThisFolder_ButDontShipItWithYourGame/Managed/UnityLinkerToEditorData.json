@@ -1425,8 +1425,7 @@
           {
             "name": "Font",
             "scenes": [
-              "Assets/Scenes/MainMenu.unity",
-              "Assets/Scenes/MainScene.unity"
+              "Assets/Scenes/MainMenu.unity"
             ],
             "dependencyType": 0,
             "icon": null

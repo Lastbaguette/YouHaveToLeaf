@@ -1,0 +1,12 @@
+# ninja log v5
+61	363	8192981362944613	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	405ececd25e931ba
+365	518	8192981364373739	C:/Users/Visual-Student/Downloads/YouHaveToLeaf_2K26/YouHaveToLeaf_2K26/src/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/17y2ml1u/obj/arm64-v8a/libswappywrapper.so	509c3eb6eca698f8
+35	1111	8192981370416472	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	d5eb4fc8e9611860
+28	1118	8192981370461641	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	8d3f4ea7255b16bd
+8	1141	8192981370740205	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	6074e6923f4ed023
+52	1151	8192981370817835	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	7f3a377e7fc80d98
+14	1191	8192981371234074	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	511eeef700437d6c
+43	1314	8192981372467617	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	fd2d6cb73e797aa4
+21	1348	8192981372807967	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	ed66e31f30f68e2f
+1	1419	8192981373488560	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	32c57bb4f06cd3c
+1419	1501	8192981374356141	C:/Users/Visual-Student/Downloads/YouHaveToLeaf_2K26/YouHaveToLeaf_2K26/src/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/17y2ml1u/obj/arm64-v8a/libgame.so	761fa117d760922d
