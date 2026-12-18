@@ -683,7 +683,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 6468980726226836525}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: AlmanachManager, Assembly-CSharp
+        m_MethodName: PagePrecedente
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &4698018509928223546
 GameObject:
   m_ObjectHideFlags: 0
@@ -794,9 +806,9 @@ RectTransform:
   - {fileID: 359040863675889689}
   m_Father: {fileID: 8891154780195347961}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -424.37567, y: 34.098328}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 0, y: 0.5}
+  m_AnchoredPosition: {x: 535.6243, y: 34.098328}
   m_SizeDelta: {x: 817.0185, y: 630.0294}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4370605522506025956
@@ -1362,7 +1374,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 2100053056961107026}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: AlmanachManager, Assembly-CSharp
+        m_MethodName: PageSuivante
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &8879648668173559320
 GameObject:
   m_ObjectHideFlags: 0
@@ -1624,6 +1648,10 @@ PrefabInstance:
     - target: {fileID: 1575011612284943379, guid: da0ad0c0915b52542a86494153965e92, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6024298386556918706, guid: da0ad0c0915b52542a86494153965e92, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: OpenAlmanach
       objectReference: {fileID: 0}
     - target: {fileID: 9021801417533723855, guid: da0ad0c0915b52542a86494153965e92, type: 3}
       propertyPath: m_Name
